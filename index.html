@@ -76,8 +76,8 @@ const SEEDM={};
 const SEED={};const FIREBASE_CONFIG={apiKey:"AIzaSyCWIJimqEsd79EXP1H9MFs-9EKnmQnVrYM",authDomain:"el-batl-farm.firebaseapp.com",projectId:"el-batl-farm",storageBucket:"el-batl-farm.firebasestorage.app",messagingSenderId:"726622404932",appId:"1:726622404932:web:4a7d7d438b139d1eccd711"};
 const SEEDALL={};
 const TL={start:'متبقي من الدورة',buy:'شراء',sell:'بيع',dead:'نافق',born:'من الأمهات'},SGN={start:1,buy:1,born:1,sell:-1,dead:-1};
-const NAV=[['home','🏠','الرئيسية'],['tx','💸','الحسابات'],['herd','🐑','الخرفان'],['care','💉','البيطري'],['mom','🐐','الأمهات']];
-const S={tx:[],hd:[],sheep:[],vet:[],batch:[],mom:[],mbirth:[],mscan:[],mtx:[],mvet:[],meds:[],cfg:{}};let SORT='n',db=null,tab='home',sub={herd:'sheep',care:'log',mom:'ewe'},flt='الكل',sf='موجود',bf='الكل',q='';
+const NAV=[['home','🏠','الرئيسية'],['tx','💸','الحسابات'],['herd','🐑','الخرفان'],['care','💉','البيطري'],['mom','🐐','الأمهات'],['feed','🌾','العلف'],['wk','👷','العمال']];
+const S={tx:[],hd:[],sheep:[],vet:[],batch:[],mom:[],mbirth:[],mscan:[],mtx:[],mvet:[],meds:[],feedmix:[],wk:[],wklog:[],cfg:{}};let SORT='n',db=null,tab='home',sub={herd:'sheep',care:'log',mom:'ewe'},flt='الكل',sf='موجود',bf='الكل',q='';
 function toast(m){const d=document.createElement('div');d.textContent=m;d.style.cssText='position:fixed;top:60px;right:16px;left:16px;background:#2a2f1c;color:#fff;border-radius:16px;padding:14px;z-index:99;text-align:center;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.4)';document.body.append(d);setTimeout(()=>d.remove(),9000)}
 function ask(t,cb){const el=document.createElement('div');el.className='sheet';el.innerHTML=`<form><div class="n" style="font-size:18px">${t}</div><input name="v" required><button class="go">حفظ</button><button type="button" class="ghost" data-x>إلغاء</button></form>`;el.onclick=e=>{if(e.target==el||e.target.dataset.x!=null)el.remove()};el.querySelector('form').onsubmit=e=>{e.preventDefault();cb(e.target.v.value.trim());el.remove()};document.body.append(el)}
 const $=s=>document.querySelector(s),f=n=>Math.round(n).toLocaleString('en-US'),e1=n=>(Math.round(n*10)/10).toLocaleString('en-US');
@@ -172,8 +172,8 @@ function mom(){const h=seg('mom',MS),box=(k,v,c='')=>`<div class="card"><div cla
  <div class="card"><div class="n">علف الأمهات – نصيب الراس في اليوم (كجم)</div><div class="g2" style="margin-top:8px"><div><div class="lbl">علف</div><input type="number" step="0.1" data-cfg="m_feed" value="${g.m_feed||''}"></div><div><div class="lbl">دريس</div><input type="number" step="0.1" data-cfg="m_hay" value="${g.m_hay||''}"></div><div><div class="lbl">تبن</div><input type="number" step="0.1" data-cfg="m_straw" value="${g.m_straw||''}"></div></div>
  <div class="mut" style="margin:10px 0 4px">إجمالي اليوم لـ ${c} أم</div>${[['🌾','علف',g.m_feed],['🌿','دريس',g.m_hay],['🪵','تبن',g.m_straw]].map(([ic,nm,p])=>row(ic,nm,p?'للراس '+p+' كجم'+(c&&p>0?' · الطن يكفي '+Math.floor(1000/(p*c))+' يوم':''):'اكتب نصيب الراس فوق',p?e1(p*c)+' كجم':'—')).join('')}</div>
  <div class="card" style="padding:8px 0"><div class="tbl"><table><tr><th>رقم</th><th>الحالة</th><th>مواليد</th><th>آخر سونار</th><th>الولادة المتوقعة</th><th>الكبش</th></tr>${[...S.mom].sort((a,b)=>String(a.num).localeCompare(String(b.num),undefined,{numeric:true})).map(m=>`<tr data-edit="mom:${m.id}"><td><b>${esc(m.num)}</b></td><td class="${m.status=='حامل'?'gr':''}">${esc(m.status)}</td><td>${kids(m)||'—'}</td><td>${m.sdate?dt(m.sdate):'—'}</td><td>${m.due?dt(m.due):'—'}</td><td>${esc(m.ram||'—')}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">لا توجد أمهات</td></tr>'}</table></div></div>`}
-function render(){$('#app').innerHTML={home,tx:txv,herd,care,mom}[tab]();$('#nav').innerHTML=NAV.map(([id,ic,t])=>`<button data-t="${id}" class="${id==tab?'on':''}"><span>${ic}</span>${t}</button>`).join('');
- const fb={home:'＋ مصروف',tx:'＋ حركة',herd:sub.herd=='move'?'＋ حركة أغنام':sub.herd=='batch'?'＋ دفعة':'＋ خروف',care:sub.care=='meds'?'＋ دواء':'＋ تعامل بيطري',mom:{ewe:'＋ أم',birth:'＋ ولادة',scan:'＋ كشف',mvet:'＋ تعامل بيطري للأمهات',mtx:'＋ مصروف أمهات'}[sub.mom]}[tab];$('#fab').textContent=fb;$('#fab').hidden=!fb;
+function render(){$('#app').innerHTML={home,tx:txv,herd,care,mom,feed:()=>window.feedTab(),wk:()=>window.wkTab()}[tab]();$('#nav').innerHTML=NAV.map(([id,ic,t])=>`<button data-t="${id}" class="${id==tab?'on':''}"><span>${ic}</span>${t}</button>`).join('');
+ const fb={home:'＋ مصروف',tx:'＋ حركة',herd:sub.herd=='arch'?'':sub.herd=='move'?'＋ حركة أغنام':sub.herd=='batch'?'＋ دفعة':'＋ خروف',care:sub.care=='meds'?'＋ دواء':'＋ تعامل بيطري',mom:{ewe:'＋ أم',birth:'＋ ولادة',scan:'＋ كشف',mvet:'＋ تعامل بيطري للأمهات',mtx:'＋ مصروف أمهات'}[sub.mom]}[tab];$('#fab').textContent=fb;$('#fab').hidden=!fb;
  const need=db&&['tx','hd','sheep','vet','batch'].some(k=>!S[k].length&&loaded[k]);$('#msg').innerHTML=''}
 const F={ // form defs: col, fields
  tx:[['date','التاريخ','date'],['amount','المبلغ','number'],['note','البيان','text'],['type','النوع',['مصروف','ايراد','نافق']]],
@@ -213,19 +213,19 @@ function sheet(col,id,pre={}){const d=id?{wd:today(),...S[col].find(x=>x.id==id)
 const loaded={},MT={};
 let DEMO=false,started=false;
 function start(d){if(started)return;started=true;db=d;$('#exportBtn').hidden=false;
- ['tx','hd','sheep','vet','batch','mom','mbirth','mscan','mtx','mvet','meds'].forEach(c=>db.collection(c).onSnapshot({includeMetadataChanges:true},s=>{MT[c]={c:s.metadata.fromCache,p:s.metadata.hasPendingWrites};if(!s.metadata.fromCache)loaded[c]=1;if(!S._i)S._i={};if(!S._i[c]||s.docChanges().length){S._i[c]=1;S[c]=s.docs.map(d=>({id:d.id,...d.data()}));render()}netBanner()},e=>{toast('مفيش صلاحية: '+e.code);if(e.code=='permission-denied'&&window.__deny)window.__deny()}));
+ ['tx','hd','sheep','vet','batch','mom','mbirth','mscan','mtx','mvet','meds','feedmix','wk','wklog'].forEach(c=>db.collection(c).onSnapshot({includeMetadataChanges:true},s=>{MT[c]={c:s.metadata.fromCache,p:s.metadata.hasPendingWrites};if(!s.metadata.fromCache)loaded[c]=1;if(!S._i)S._i={};if(!S._i[c]||s.docChanges().length){S._i[c]=1;S[c]=s.docs.map(d=>({id:d.id,...d.data()}));render()}netBanner()},e=>{toast('مفيش صلاحية: '+e.code);if(e.code=='permission-denied'&&window.__deny)window.__deny()}));
  db.doc('cfg/main').onSnapshot(s=>{S.cfg=s.exists?s.data():{};if(!document.activeElement||document.activeElement.tagName!='INPUT')render()},()=>{});render()}
 function makeDemoDB(){
  let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647,r5=x=>Math.round(x*2)/2;
  const D=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.toISOString().slice(0,10)};
  let k=0;const nid=()=>'d'+(++k);
- const st={tx:{},hd:{},sheep:{},vet:{},batch:{},mom:{},mbirth:{},mscan:{},mtx:{},mvet:{},meds:{}};
+ const st={tx:{},hd:{},sheep:{},vet:{},batch:{},mom:{},mbirth:{},mscan:{},mtx:{},mvet:{},meds:{},feedmix:{},wk:{},wklog:{}};
  const put=(c,o,i)=>{st[c][i||nid()]=o};
- let cfg={kgprice:240,margin:10,ratio_1:3,ratio_2:3,m_feed:0.6,m_hay:0.3,m_straw:0.2};
+ let cfg={inv_date:D(12),inv_hist:[D(75),D(40),D(12)],rd_date:D(-30),kgprice:240,margin:10,ratio_1:3,ratio_2:3,m_feed:0.6,m_hay:0.3,m_straw:0.2};
  [[130,90000,'شراء 15 خروف – دفعة 1','مصروف'],[100,96000,'شراء 15 خروف – دفعة 2','مصروف'],[125,24000,'طن ونص علف','مصروف'],[95,16000,'علف جاهز','مصروف'],[60,18000,'علف ونص طن','مصروف'],[20,20000,'علف','مصروف'],[110,3500,'دريس وتبن','مصروف'],[50,4000,'تبن ودريس','مصروف'],[120,2500,'تحصين وأدوية','مصروف'],[70,1500,'زيارة الدكتور','مصروف'],[30,2200,'ديدان ومنشط','مصروف'],[120,6000,'مرتب العامل','مصروف'],[90,6000,'مرتب العامل','مصروف'],[60,6000,'مرتب العامل','مصروف'],[30,6000,'مرتب العامل','مصروف'],[45,7000,'خروف نافق','نافق'],[40,68000,'بيع 8 خرفان','ايراد'],[10,62000,'بيع 7 خرفان','ايراد']].forEach(([d,a,n,ty])=>put('tx',{date:D(d),amount:a,note:n,type:ty}));
  [[150,10,'متبقي من الدورة','start'],[130,15,'دفعة 1','buy'],[100,15,'دفعة 2','buy'],[40,8,'بيع','sell'],[10,7,'بيع','sell'],[45,1,'نافق','dead']].forEach(([d,c,n,ty])=>put('hd',{date:D(d),count:c,note:n,type:ty}));
  for(let n=301;n<=340;n++){const alive=n<=324,sold=n>=325&&n<=339,base=30+rnd()*14,w={};w[D(60)]=r5(base);w[D(30)]=r5(base+5+rnd()*2);if(alive)w[D(2)]=r5(base+10+rnd()*3);
-  put('sheep',{num:n,barn:n%2?'1':'2',batch:n<=315?'دفعة 1':'دفعة 2',health:alive&&n%9==0?'تحت العلاج':'كويسين',sd:'',note:'',status:alive?'موجود':sold?'مباع':'نافق',w,...(sold?{sold_date:D(n%2?40:10),buyer:['الحاج محمود','تاجر السوق','أبو أحمد'][n%3],sprice:Math.round((base+10)*220/100)*100}:{})},String(n))}
+  put('sheep',{num:n,barn:n%2?'1':'2',batch:n<=315?'دفعة 1':'دفعة 2',health:alive&&n%9==0?'تحت العلاج':'كويسين',sd:'',note:'',status:alive?'موجود':sold?'مباع':'نافق',w,...(sold?{sold_date:D(n%2?40:10),buyer:['الحاج محمود','تاجر السوق','أبو أحمد'][n%3],sprice:Math.round((base+10)*220/100)*100}:{}),...(sold&&n<=332?{arch:true,arch_date:D(5)}:{})},String(n))}
  [[110,'تحصين العشر أمراض'],[104,'ديدان وايفوماك'],[80,'تحصين الطاعون'],[55,'حقن منشط كبد وفيتامينات'],[30,'ديفكول وديكسا'],[8,'ايفوماك وفيتامينات',{wdd:28,recheck:D(-14)}],[3,'حقن مضاد حيوي',{wdd:10,recheck:D(-4)}]].forEach(([d,n,x])=>put('vet',{date:D(d),note:n,scope:'العنبر ككل',...(x||{})}));
  put('batch',{date:D(130),from_:301,to:315,note:'دفعة شراء أولى',health:'كويسين',price:90000,count:15});
  put('batch',{date:D(100),from_:316,to:330,note:'دفعة شراء تانية',health:'كويسين',price:96000,count:15});
@@ -235,6 +235,13 @@ function makeDemoDB(){
  put('mscan',{date:D(40),mother:'701',result:'حمل مؤكد',embryos:1,due:D(-60),doctor:'د. تجريبي',recheck:''});
  put('mscan',{date:D(35),mother:'702',result:'حمل توأم',embryos:2,due:D(-70),doctor:'د. تجريبي',recheck:''});
  [[60,1500,'علف أمهات','مصروف'],[20,2000,'دكتور','مصروف'],[15,4500,'بيع مولود','ايراد']].forEach(([d,a,n,ty])=>put('mtx',{date:D(d),amount:a,note:n,type:ty}));
+  put('meds',{name:'أوكسي تتراسيكلين 20%',cat:'مضاد حيوي',desc:'مضاد حيوي واسع المدى',qty:3,size:100,added:D(40)});put('meds',{name:'ايفوماك',cat:'مضاد حيوي',desc:'ديدان وطفيليات',qty:0,size:50,less:'أقل من عبوة',remind:'فكرني قبل ما يخلص',added:D(60)});put('meds',{name:'فيتامين AD3E',cat:'فيتامينات',desc:'منشط وفيتامينات',qty:2,size:100,added:D(30)});put('meds',{name:'تحصين العشر أمراض',cat:'تحصينات',desc:'تحصين دوري',qty:1,size:100,covers:50,added:D(20)});
+  put('feedmix',{name:'خلطة 18%',saved:D(14),items:[{n:'ذرة صفراء',p:0,e:'',kg:300,pr:11},{n:'كسب صويا 44',p:0,e:'',kg:200,pr:22},{n:'ردة',p:0,e:'',kg:250,pr:9},{n:'شعير',p:0,e:'',kg:150,pr:10},{n:'ملح',p:0,e:'',kg:10,pr:3},{n:'حجر جيري',p:0,e:'',kg:20,pr:2},{n:'بريمكس',p:0,e:'',kg:20,pr:40}]});
+  put('feedmix',{name:'خلطة 14% تسمين',saved:D(7),items:[{n:'ذرة صفراء',p:0,e:'',kg:450,pr:11},{n:'ردة',p:0,e:'',kg:350,pr:9},{n:'كسب صويا 44',p:0,e:'',kg:60,pr:22},{n:'ملح',p:0,e:'',kg:10,pr:3},{n:'حجر جيري',p:0,e:'',kg:20,pr:2}]});
+  put('wk',{name:'عم محمود',salary:6000,start:D(120),status:'شغال'},'w1');put('wk',{name:'أحمد',salary:5000,start:D(45),status:'شغال'},'w2');put('wk',{name:'سيد',salary:5500,start:D(200),status:'صفي',end:D(60),note:'سافر بلده',final:{tot:141,lv:6,worked:135,earned:24750,adv:3000,paid:20000,net:1750}},'w3');
+  put('wklog',{wid:'w1',type:'مسحوب',date:D(50),amount:500,note:'سلفة'});put('wklog',{wid:'w1',type:'قبض مرتب',date:D(30),amount:6000,note:''});put('wklog',{wid:'w1',type:'اجازة',date:D(20),ret:D(15),note:'فرح'});
+  put('wklog',{wid:'w2',type:'مسحوب',date:D(10),amount:300,note:''});put('wklog',{wid:'w2',type:'اجازة',date:D(3),note:'ظروف عائلية'});
+  put('wklog',{wid:'w3',type:'مسحوب',date:D(100),amount:3000,note:''});put('wklog',{wid:'w3',type:'قبض مرتب',date:D(90),amount:20000,note:''});put('wklog',{wid:'w3',type:'اجازة',date:D(150),ret:D(144),note:''});
  const cbs={},cc=[];
  const snap=c=>({metadata:{fromCache:false,hasPendingWrites:false},docChanges:()=>[1],docs:Object.entries(st[c]).map(([i,o])=>({id:i,data:()=>({...o})}))});
  const fire=c=>(cbs[c]||[]).forEach(f=>f(snap(c)));
@@ -504,6 +511,136 @@ const off=()=>{let e=$q('#off');if(!navigator.onLine){if(!e){e=document.createEl
 addEventListener('online',off);addEventListener('offline',off);off();
 const chk=()=>{try{if(DEMO||!db||!('Notification' in window)||Notification.permission!='granted'||!loaded.vet||!loaded.mom||localStorage.ntf==today())return;const o=alerts();if(!o.length)return;localStorage.ntf=today();new Notification('🐑 خرفاني',{body:o.slice(0,5).map(x=>x.n+' – '+x.a).join('\n')})}catch(_){}};
 setInterval(chk,60000);setTimeout(chk,6000);
+(()=>{
+const ad=(s,n)=>{const d=new Date(s+'T00:00:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const df=(a,b)=>Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/864e5);
+const num=v=>{const x=parseFloat(String(v??'').replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace('٫','.'));return isNaN(x)?0:x};
+const cfgSet=p=>db.doc('cfg/main').set({...S.cfg,...p}).catch(()=>toast('مش مسموح'));
+const strip=o=>{const{id,...r}=o;return r};
+document.head.insertAdjacentHTML('beforeend','<style>nav button{font-size:10.5px}nav button span{font-size:20px}</style>');
+sub.wk='act';
+// ---------- نموذج صغير
+function zf(title,fields,cb,ok){const el=document.createElement('div');el.className='sheet';
+ el.innerHTML=`<form><div class="n" style="font-size:18px">${title}</div>${fields.map(([k,l,t,v])=>`<div class="lbl">${l}</div><input name="${k}" type="${t}" value="${esc(v??'')}" ${t=='number'?'step="any" inputmode="decimal"':''}>`).join('')}<button class="go">${ok||'حفظ'}</button><button type="button" class="ghost" data-x>إلغاء</button></form>`;
+ el.onclick=e=>{if(e.target==el||e.target.dataset.x!=null)el.remove()};
+ el.querySelector('form').onsubmit=async e=>{e.preventDefault();try{if(await cb(Object.fromEntries(new FormData(e.target)),e.target)!==false)el.remove()}catch(er){toast('معرفتش أحفظ: '+(er.code||er.message))}};
+ document.body.append(el)}
+// ---------- 1) جرد الأدوية
+const m0=meds;meds=()=>{const h=m0(),g=S.cfg||{},d=g.inv_date,hist=(g.inv_hist||[]).slice(-4).reverse();
+ const c=`<div class="card"><div class="n">📋 جرد الأدوية</div><div class="mut" style="margin:6px 0">${d?'آخر جرد: '+dt(d)+' ('+d+') · من '+ago(d)+' يوم'+(ago(d)>30?' ⚠️ عدّى شهر':''):'لسه متعملش جرد'}</div>${hist.length>1?'<div class="mut">الجرد اللي فات: '+hist.map(x=>dt(x)).join('، ')+'</div>':''}<button class="go" data-z="inv:1" style="margin-top:8px;width:100%">✅ تم الجرد النهاردة (${dt(today())})</button></div>`;
+ return h.replace(/^(<div class="seg">.*?<\/div>)/s,'$1'+c)};
+// ---------- 2) الأرشيف + التحليل
+const wl=s=>{const k=Object.keys(s.w||{}).sort();return k.length?{fk:k[0],lk:k[k.length-1],f:+s.w[k[0]],l:+s.w[k[k.length-1]],n:k.length}:null};
+function sinfo(s){const w=wl(s),p=+s.sprice||0,b=batchRec(s),cost=b&&+b.price>0?b.price/((+b.count)||bn(b)||1):0;let g=null;if(w&&w.n>1){const d=df(w.fk,w.lk);if(d>0)g=(w.l-w.f)/d}
+ return{s,w,p,cost,g,kg:p&&w?p/w.l:0,prof:p&&cost?p-cost:null,days:s.sold_date&&w?df(w.fk,s.sold_date):null}}
+function analysisCard(list){const H='<h2>📊 تحليل المبيعات</h2>';
+ if(!list.length)return H+'<div class="card"><div class="empty">لسه مفيش خرفان مباعة أحلل أداءها</div></div>';
+ const A=list.map(sinfo),av=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0,
+ Wt=A.filter(x=>x.w).map(x=>x.w.l),P=A.filter(x=>x.p).map(x=>x.p),K=A.filter(x=>x.kg).map(x=>x.kg),G=A.filter(x=>x.g!=null).map(x=>x.g),PR=A.filter(x=>x.prof!=null).map(x=>x.prof),Dd=A.filter(x=>x.days>0).map(x=>x.days),
+ kp=+(S.cfg||{}).kgprice||0,O=[],box=(k,v,c='')=>`<div class="card"><div class="k">${k}</div><div class="v ${c}">${v}</div></div>`;
+ if(G.length){const g=av(G)*1000;O.push(g<150?['🔴','متوسط الزيادة اليومية '+f(g)+' جم – ضعيف. راجع جودة العلف وكمياته والحالة الصحية (ديدان / تحصينات).']:g<250?['🟡','متوسط الزيادة اليومية '+f(g)+' جم – مقبول، وتقدر تحسنه بخلطة أعلى في الطاقة.']:['🟢','متوسط الزيادة اليومية '+f(g)+' جم – '+(g<350?'كويس.':'ممتاز.')])}
+ if(K.length&&kp){const k=av(K),d=(k-kp)/kp*100;O.push(Math.abs(d)<5?['🟢','سعر الكيلو اللي بعت بيه ('+f(k)+' ج) قريب من سعر النهاردة ('+kp+').']:d<0?['🟠','بعت بمتوسط '+f(k)+' ج للكيلو – أقل من سعر النهاردة ('+kp+') بحوالي '+f(-d)+'%. اتفاوض أكتر أو استنى سعر أحسن.']:['🟢','بعت بمتوسط '+f(k)+' ج للكيلو – أعلى من سعر النهاردة ('+kp+') بحوالي '+f(d)+'%.'])}
+ if(PR.length){const a=av(PR),lo=PR.filter(x=>x<0).length;O.push(a>0?['🟢','متوسط فرق سعر البيع عن سعر شراء الراس: +'+f(a)+' ج (تكلفة شراء بس من غير علف وباقي المصاريف).'+(lo?' '+lo+' خروف اتباعوا بأقل من تكلفة شرائهم.':'')]:['🔴','متوسط البيع أقل من سعر شراء الراس بـ '+f(-a)+' ج – قبل ما تحسب العلف! راجع التسعير أو مدة التسمين.'])}
+ if(Dd.length)O.push(['⏱️','متوسط المدة من أول وزن لحد البيع '+f(av(Dd))+' يوم.']);
+ if(Wt.length>3&&Math.max(...Wt)-Math.min(...Wt)>15)O.push(['⚖️','أوزان البيع متفاوتة ('+e1(Math.min(...Wt))+' ← '+e1(Math.max(...Wt))+' كجم) – حاول توحد وزن البيع عشان تثبت السعر.']);
+ const by={};A.forEach(x=>{if(x.g==null)return;const b=String(x.s.barn||'-');(by[b]=by[b]||[]).push(x.g)});const bl=Object.entries(by).map(([b,a])=>[b,av(a)*1000]).sort((a,b)=>b[1]-a[1]);
+ if(bl.length>1&&bl[0][1]-bl[bl.length-1][1]>40)O.push(['🛖','أحسن عنبر في النمو: عنبر '+bl[0][0]+' ('+f(bl[0][1])+' جم/يوم) وأضعفهم عنبر '+bl[bl.length-1][0]+' ('+f(bl[bl.length-1][1])+' جم/يوم) – شوف الفرق في العلف أو الزحمة.']);
+ const miss=A.filter(x=>!x.p||!x.w).length;if(miss)O.push(['ℹ️',miss+' خروف ناقصهم سعر بيع أو وزن، سجّلهم عشان التحليل يبقى أدق.']);
+ return H+`<div class="g2">${box('عدد المباع',A.length)}${box('متوسط وزن البيع',Wt.length?e1(av(Wt))+' كجم':'—')}${box('متوسط سعر البيع',P.length?f(av(P))+' ج':'—')}${box('متوسط سعر الكيلو',K.length?f(av(K))+' ج':'—')}${box('إجمالي الإيراد',P.length?f(P.reduce((a,b)=>a+b,0))+' ج':'—','gr')}${box('متوسط الزيادة',G.length?f(av(G)*1000)+' جم/يوم':'—')}</div><div class="card"><div class="n">🧠 رأيي في الأداء</div>${O.map(([i,t])=>`<div style="margin-top:8px">${i} ${t}</div>`).join('')||'<div class="empty">محتاج أوزان وأسعار بيع أكتر</div>'}</div>`}
+let AB='all';
+function archView(){const h=seg('herd',[['sheep','الخرفان'],['move','الحركة'],['batch','الدفعات']]),all=S.sheep.filter(s=>s.arch),sold=S.sheep.filter(s=>s.status=='مباع'),
+ bs=[...new Set(all.map(s=>String(s.barn||'-')))].sort((a,b)=>a-b);if(AB!='all'&&!bs.includes(AB))AB='all';
+ const L=all.filter(s=>AB=='all'||String(s.barn||'-')==AB).sort((a,b)=>String(b.sold_date||'').localeCompare(String(a.sold_date||''))),pend=sold.filter(s=>!s.arch).length;
+ return h+analysisCard(sold)+`<h2>🗄️ الأرشيف · ${all.length}</h2><div class="card mut">${pend?pend+' خروف مباع لسه في العنابر. ':''}علّم على المباعين من تبويب «مباع» جوه العنبر وادوس 🗄️ أرشفة. اللي في الأرشيف بيفضل محسوب في الإحصائيات وبيحتفظ بكل بياناته ورقم عنبره. علّم هنا وادوس ↩️ لو عايز ترجّعه.</div>
+ <div class="chips"><button class="chip ${AB=='all'?'on':''}" data-z="ab:all">الكل</button>${bs.map(b=>`<button class="chip ${AB==b?'on':''}" data-z="ab:${b}">عنبر ${b}</button>`).join('')}</div>
+ <div class="card" style="padding:8px 0"><div class="tbl"><table class="gt"><tr><th>الرقم</th><th>العنبر</th><th>الدفعة</th><th>تاريخ البيع</th><th>المشتري</th><th>سعر البيع</th><th>آخر وزن</th><th>جم/يوم</th><th>ج/كجم</th></tr>${L.map(s=>{const i=sinfo(s);return `<tr data-edit="sheep:${s.id}"><td><b>${esc(s.num)}</b></td><td>${esc(s.barn||'—')}</td><td>${esc(batchOf(s))}</td><td>${s.sold_date?dt(s.sold_date):'—'}</td><td>${esc(s.buyer||'—')}</td><td>${i.p?f(i.p):'—'}</td><td>${i.w?i.w.l:'—'}</td><td>${i.g!=null?f(i.g*1000):'—'}</td><td>${i.kg?f(i.kg):'—'}</td></tr>`}).join('')||'<tr><td colspan="9" class="empty">الأرشيف فاضي</td></tr>'}</table></div></div>`}
+const sg=seg;seg=(k,a)=>sg(k,k=='herd'&&!a.some(x=>x[0]=='arch')?[...a,['arch','🗄️ الأرشيف']]:a);
+const h0=herd;herd=()=>{if(sub.herd=='arch')return archView();const keep=S.sheep;S.sheep=keep.filter(s=>!s.arch);try{return h0()}finally{S.sheep=keep}};
+$q('#selbar [data-q="bulk:clear"]').insertAdjacentHTML('beforebegin','<button class="chip on" data-q="bulk:arch">🗄️ أرشفة</button><button class="chip" data-q="bulk:unarch">↩️ من الأرشيف</button>');
+function doArch(un){const L=[...SEL].map(id=>S.sheep.find(x=>x.id==id)).filter(Boolean);if(!L.length||!db)return;
+ const ok=un?L.filter(s=>s.arch):L.filter(s=>s.status=='مباع'&&!s.arch),sk=L.length-ok.length;
+ if(!ok.length)return toast(un?'مفيش مؤرشف في اللي اخترته':'الأرشفة للخرفان «المباعة» بس');
+ chunk(ok,(b,s)=>{const r=strip(s);if(un){delete r.arch;delete r.arch_date}else{r.arch=true;r.arch_date=today()}b.set(db.collection('sheep').doc(s.id),r)});
+ SEL.clear();toast((un?'اتشالوا من الأرشيف ':'اتأرشفوا ')+ok.length+' خروف ✅'+(sk?' (اتخطيت '+sk+')':''));render()}
+// ---------- 3) عداد الجاهزين (الرئيسية)
+let RD=null;
+function rdCalc(d){const T=tgt(),days=df(today(),d),kp=+(S.cfg||{}).kgprice||0;
+ if(!T)return '<div class="empty">اكتب سعر الكيلو في حاسبة البيع (أو الوزن المستهدف من ⚙️) عشان أحسب</div>';
+ if(!(days>=0))return '<div class="empty">اختار تاريخ النهاردة أو بعده</div>';
+ let now=0,soon=0,unk=0,tot=0,rev=0;const nums=[];
+ S.sheep.filter(s=>s.status=='موجود'&&!s.nosale).forEach(s=>{const w=lastW(s);if(!w)return;tot++;const a=ago(Object.keys(s.w).sort().pop());let r=rate(s);if(r==null&&stdG(s))r=stdG(s);
+  if(+w.v>=T){now++;rev+=+w.v*kp;return}
+  if(!r||r<=.01){unk++;return}
+  if(Math.ceil((T-w.v)/r)-a<=days){soon++;nums.push(s.num);rev+=(+w.v+r*(a+days))*kp}});
+ const n=now+soon;
+ return row('🎯','وزن البيع المستهدف','',e1(T)+' كجم')+row('🐑','هيكون جاهز يوم '+dt(d),'بعد '+days+' يوم · من '+tot+' خروف متوزن',n+' خروف','gr')+row('🟢','جاهزين من دلوقتي','',now+' خروف')+row('🟡','هيجهزوا لحد التاريخ','',soon+' خروف')+(kp&&n?row('💰','إيراد تقديري لو بعتهم','بسعر '+kp+' للكيلو',f(rev)+' ج'):'')+(nums.length?`<div class="mut" style="margin-top:8px">هيجهزوا: ${nums.slice(0,30).join('، ')}${nums.length>30?'…':''}</div>`:'')+(unk?`<div class="mut" style="margin-top:6px">⚠️ ${unk} خروف مش بيزيد أو مفيش ليهم معدل – مش محسوبين.</div>`:'')+'<div class="mut" style="margin-top:6px">التوقع من معدل زيادة كل خروف (أو معدل سلالة دفعته) – بيتظبط مع كل وزنة جديدة.</div>'}
+const hm0=home;home=()=>{const h=hm0(),d=RD||(S.cfg||{}).rd_date||ad(today(),30);
+ return ins(h,'<div class="g2"><div class="card"><div class="k">إجمالي المصاريف</div>',`<h2>⏳ عداد الجاهزين</h2><div class="card"><div class="lbl">هيكون عندي كام خروف جاهز لحد تاريخ:</div><input type="date" data-rd="1" value="${d}"><div id="rdr" style="margin-top:10px">${rdCalc(d)}</div></div>`)};
+document.addEventListener('input',e=>{if(!e.target.dataset||!e.target.dataset.rd||!e.target.value)return;RD=e.target.value;const r=document.getElementById('rdr');if(r)r.innerHTML=rdCalc(RD)});
+document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.rd&&e.target.value&&db)cfgSet({rd_date:e.target.value})});
+// ---------- 4) حاسبة الخلطات
+const REF=[['الذرة الصفراء',9,3.1],['الشعير',12,3.0],['القمح',14,3.0],['الذرة الرفيعة (السورجم)',11,2.9],['الشوفان',12,2.7],['كسر الأرز',8,2.8],['الردة',17,2.6],['نخالة الأرز',14,3.0],['لب البنجر المجفف',11,2.7],['المولاس',5,2.8],['كسب فول الصويا 44%',44,3.0],['كسب فول الصويا 48%',48,3.0],['كسب القطن',40,2.6],['كسب عباد الشمس',30,2.1],['كسب الفول السوداني',48,3.0],['جلوتين الذرة 60%',60,3.2],['جلوتين فيد الذرة',22,2.9],['بذرة القطن الكاملة',23,3.2],['قشر الصويا',12,2.5],['ملح',0,0],['حجر جيري',0,0],['بيكربونات صوديوم',0,0],['داي كالسيوم فوسفات',0,0],['بريمكس / معادن وفيتامينات',0,0]],
+nz=t=>String(t||'').replace(/[ًٌٍَُِّْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').trim(),
+GEN=[[/جلوتين.*(فيد|22)|(فيد|22).*جلوتين/,'جلوتين فيد الذرة'],[/جلوتين/,'جلوتين الذرة 60%'],[/صويا.*قشر|قشر.*صويا|قشور.*صويا/,'قشر الصويا'],[/صويا.*48|48.*صويا/,'كسب فول الصويا 48%'],[/صويا/,'كسب فول الصويا 44%'],[/عباد/,'كسب عباد الشمس'],[/سوداني/,'كسب الفول السوداني'],[/بذر.*قطن|قطن.*(كامل|بذر)/,'بذرة القطن الكاملة'],[/قطن/,'كسب القطن'],[/رفيعه|سورجم|ذره.*بيضا|ذره.*شاميه/,'الذرة الرفيعة (السورجم)'],[/نخاله.*ارز|ارز.*نخاله|رجيع.*ارز/,'نخالة الأرز'],[/كسر.*ارز|ارز/,'كسر الأرز'],[/نخاله|رده|ردة/,'الردة'],[/شعير/,'الشعير'],[/قمح/,'القمح'],[/شوفان/,'الشوفان'],[/بنجر/,'لب البنجر المجفف'],[/مولاس|عسل اسود/,'المولاس'],[/ذره|درة|درّة/,'الذرة الصفراء'],[/ملح/,'ملح'],[/حجر|جير/,'حجر جيري'],[/بيكربونات/,'بيكربونات صوديوم'],[/فوسفات/,'داي كالسيوم فوسفات'],[/بريمكس|معادن|فيتامين/,'بريمكس / معادن وفيتامينات']],
+ref=n=>{n=nz(n);if(!n)return null;let r=REF.find(x=>nz(x[0])==n);if(r)return r;const g=GEN.find(x=>x[0].test(n));return g?REF.find(x=>x[0]==g[1]):null};
+let FM={id:null,name:'',items:[{n:'',p:'',e:'',kg:'',pr:''}]};
+function fmCalc(){const it=FM.items.map(x=>{const r=ref(x.n),p0=x.p===''||x.p==null,e0=x.e===''||x.e==null;return{n:x.n||'مكون',kg:num(x.kg),pr:num(x.pr),p:p0?(r?r[1]:0):num(x.p),e:e0?(r?r[2]:null):num(x.e),pA:p0&&!!r,eA:e0&&!!r,noref:!r&&(p0||e0)}}).filter(x=>x.kg>0);
+ if(!it.length)return '<div class="mut" style="margin-top:8px">اكتب اسم المكون وكميته بالكيلو (وسعره) وأنا أجيب البروتين والطاقة من المرجع وأحسبلك.</div>';
+ const tot=it.reduce((a,x)=>a+x.kg,0),cp=it.reduce((a,x)=>a+x.kg*x.p,0)/tot,eI=it.filter(x=>x.e!=null),eK=eI.reduce((a,x)=>a+x.kg,0),me=eK?eI.reduce((a,x)=>a+x.kg*x.e,0)/eK:null,cost=it.reduce((a,x)=>a+x.kg*x.pr,0),ck=cost/tot,cpK=tot*cp/100,
+ rg=it.filter(x=>/دريس|تبن|برسيم|سيل|عرش|قش/.test(x.n)).reduce((a,x)=>a+x.kg,0)/tot*100,O=[];
+ O.push(cp<12?['🔴','البروتين '+e1(cp)+'% واطي – يكفي صيانة بس ومش هيدي نمو كويس في التسمين.']:cp<14?['🟡','البروتين '+e1(cp)+'% – مناسب للصيانة والأمهات الفاضية، قليل للتسمين.']:cp<16?['🟢','البروتين '+e1(cp)+'% – كويس للتسمين.']:cp<=18.5?['🟢','البروتين '+e1(cp)+'% – ممتاز للنمو السريع (الحملان بعد الفطام وبداية التسمين) والأمهات الحوامل.']:cp<=20?['🟡','البروتين '+e1(cp)+'% – عالي. مناسب للرضع/الفطام، وللتسمين النهائي غالباً مش محتاجه.']:['🟠','البروتين '+e1(cp)+'% – أعلى من اللازم، بتدفع زيادة في تكلفة البروتين من غير مكسب.']);
+ if(me!=null)O.push(me<2.2?['🔴','الطاقة '+e1(me)+' ميجاكالوري/كجم – ضعيفة. زوّد الذرة أو الشعير.']:me<2.5?['🟡','الطاقة '+e1(me)+' – كفاية صيانة، ضعيفة للتسمين.']:me<=3.1?['🟢','الطاقة '+e1(me)+' – كويسة للتسمين.']:['🟠','الطاقة '+e1(me)+' – عالية، خطر حموضة كرش. تأكد إن فيه خشن كفاية.']);
+ if(me!=null&&cp>0)O.push(['⚖️','نسبة البروتين للطاقة '+e1(cp*10/me)+' جم بروتين لكل ميجاكالوري'+(cp*10/me<45?' – البروتين قليل بالنسبة للطاقة.':cp*10/me>75?' – البروتين زايد بالنسبة للطاقة.':' – متوازنة.')]);
+ O.push(rg==0?['🌿','الخلطة كلها مركزات – لازم يتوفر دريس أو تبن منفصل.']:rg<20?['🌿','الخشن '+e1(rg)+'% بس – قليل، خد بالك من الحموضة.']:['🌿','الخشن '+e1(rg)+'% من الخلطة.']);
+ if(!it.some(x=>/ملح|حجر|جير|بريمكس|معادن|فيتامين/.test(x.n)))O.push(['🧂','مفيش ملح أو معادن/بريمكس في الخلطة – غالباً محتاجة 1–2%.']);
+ const nr=it.filter(x=>x.noref).map(x=>x.n);if(nr.length)O.push(['ℹ️','مفيش مرجع لـ ('+nr.join('، ')+') – اكتب بروتينه وطاقته بإيدك عشان الحساب يبقى صح (الدريس والتبن والسيلاج مش في الجدول).']);
+ const bar=it.map(x=>row('🌾',x.n,e1(x.kg/tot*100)+'% من الخلطة · بروتين '+e1(x.p)+'%'+(x.pA?' (مرجع)':'')+(x.e!=null?' · طاقة '+e1(x.e)+(x.eA?' (مرجع)':''):'')+(x.pr?' · '+f(x.kg*x.pr)+' ج':''),e1(x.kg)+' كجم')).join('');
+ return `<div style="margin-top:10px">${row('🧪','البروتين الخام','',e1(cp)+'%','gr')}${row('⚡','الطاقة (ME)','ميجاكالوري/كجم',me!=null?e1(me):'—','gr')}${row('⚖️','إجمالي الخلطة','',e1(tot)+' كجم')}${row('💰','إجمالي التكلفة','الكيلو '+e1(ck)+' ج',f(cost)+' ج')}${cp>0&&cost>0?row('🥩','تكلفة كجم بروتين','',f(cost/cpK)+' ج'):''}</div><details style="margin-top:8px" open><summary class="n">تفاصيل المكونات</summary>${bar}</details><div class="card" style="margin:12px 0 0;background:var(--card2)"><div class="n">🧠 رأيي في الخلطة</div>${O.map(([i,t])=>`<div style="margin-top:8px">${i} ${t}</div>`).join('')}<div class="mut" style="margin-top:8px">القيم التلقائية من الجدول المرجعي بتاعك (الطاقة ME ميجاكالوري/كجم) – اكتب أي رقم بإيدك لو عايز تغيّره. ده تقييم عام مش بديل لدكتور تغذية.</div></div>`}
+const rp=(i,k)=>{const r=ref((FM.items[i]||{}).n);return r?'مرجع '+r[k]:(k==1?'بروتين %':'طاقة ME')};
+const fi=(x,i)=>`<div class="card" style="background:var(--card2);margin:10px 0 0"><div style="display:flex;gap:8px"><input data-fm="i:${i}:n" value="${esc(x.n)}" placeholder="اكتب اسم المكون (ذرة، صويا 44، ردة…)"><button class="chip" data-z="frm:${i}">✖</button></div><div class="g2" style="margin:8px 0 0"><div><div class="lbl">الكمية (كجم)</div><input type="number" step="any" inputmode="decimal" data-fm="i:${i}:kg" value="${x.kg??''}"></div><div><div class="lbl">سعر الكيلو (ج)</div><input type="number" step="any" inputmode="decimal" data-fm="i:${i}:pr" value="${x.pr??''}"></div><div><div class="lbl">بروتين % (تلقائي – اكتب لو عايز تغيّر)</div><input type="number" step="any" inputmode="decimal" data-fm="i:${i}:p" data-k="1" value="${x.p??''}" placeholder="${rp(i,1)}"></div><div><div class="lbl">طاقة ME (تلقائي – اكتب لو عايز تغيّر)</div><input type="number" step="any" inputmode="decimal" data-fm="i:${i}:e" data-k="2" value="${x.e??''}" placeholder="${rp(i,2)}"></div></div></div>`;
+window.feedTab=()=>`<h2>🌾 حاسبة الخلطات</h2><div class="chips">${S.feedmix.map(m=>`<button class="chip ${m.id==FM.id?'on':''}" data-z="fload:${m.id}">${esc(m.name)}</button>`).join('')}<button class="chip" data-z="fnew:1">＋ خلطة جديدة</button></div><div class="card"><div class="lbl">اسم الخلطة</div><input data-fm="name" value="${esc(FM.name)}" placeholder="مثال: خلطة 18%">${FM.items.map(fi).join('')}<button class="ghost" data-z="fadd:1" style="margin-top:10px;width:100%">＋ مكون</button><div id="fmr">${fmCalc()}</div><button class="go" data-z="fsave:1" style="margin-top:12px;width:100%">💾 حفظ الخلطة</button>${FM.id?'<button class="ghost" data-z="fdel:1" style="color:var(--red);margin-top:8px;width:100%">🗑 حذف الخلطة</button>':''}</div>`;
+document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.fm;if(!k)return;const p=k.split(':');if(p[0]=='i'){FM.items[+p[1]][p[2]]=e.target.value;if(p[2]=='n'){const c=e.target.closest('.card');['1','2'].forEach(q=>{const el=c.querySelector('[data-k="'+q+'"]');if(el)el.placeholder=rp(+p[1],+q)})}}else FM[p[0]]=e.target.value;const r=document.getElementById('fmr');if(r)r.innerHTML=fmCalc()});
+// ---------- 5) العمال
+const WI={'مسحوب':'💸','اجازة':'🏖️','قبض مرتب':'💵'};
+function wcalc(w,end){end=end||today();const logs=S.wklog.filter(l=>l.wid==w.id),tot=Math.max(0,df(w.start,end)+1),sm=t=>logs.filter(l=>l.type==t).reduce((a,l)=>a+(+l.amount||0),0);let lv=0,open=null;
+ logs.filter(l=>l.type=='اجازة'&&l.date).forEach(l=>{const a=l.date<w.start?w.start:l.date;if(l.ret)lv+=Math.max(0,df(a,l.ret>end?ad(end,1):l.ret));else{lv+=Math.max(0,df(a,end)+1);open=l}});
+ const worked=Math.max(0,tot-lv),earned=(+w.salary||0)/30*worked,adv=sm('مسحوب'),paid=sm('قبض مرتب');return{tot,lv,open,worked,earned,adv,paid,net:earned-adv-paid}}
+function wcard(w){const old=w.status=='صفي',c=old?w.final:wcalc(w),logs=S.wklog.filter(l=>l.wid==w.id).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+ const lg=logs.slice(0,10).map(l=>`<div class="row"><div class="ic">${WI[l.type]||'•'}</div><div class="grow"><div class="n ell">${esc(l.type)}${l.type=='اجازة'?(l.ret?' · رجع '+dt(l.ret):' · لسه في الإجازة'):''}</div><div class="mut">${l.date?dt(l.date):''}${l.note?' · '+esc(l.note):''}</div></div>${l.amount?`<div class="n">${f(l.amount)} ج</div>`:''}<button class="chip" data-z="wld:${l.id}">🗑</button></div>`).join('');
+ const B=(a,t)=>`<button class="chip on" data-z="${a}:${w.id}">${t}</button>`;
+ return `<div class="card"><div class="n" style="font-size:18px">👷 ${esc(w.name)} ${c.open?'<span class="am">🏖️ في إجازة من '+dt(c.open.date)+'</span>':''}</div>
+ ${row('📅','جه '+dt(w.start),(old?'اتصفى '+dt(w.end):'لحد النهاردة')+' · '+c.tot+' يوم'+(c.lv?' · إجازة '+c.lv+' يوم':''),c.worked+' يوم')}${row('💰','مرتبه الشهري','اليوم '+e1((+w.salary||0)/30)+' ج',f(w.salary)+' ج')}${row('🧮','استحقاقه','عن '+c.worked+' يوم شغل',f(c.earned)+' ج')}${row('💸','مسحوبات','',f(c.adv)+' ج','r')}${row('💵','مرتبات قبضها','',f(c.paid)+' ج')}${row('🧾',c.net>=0?'المتبقي له':'عليه للمزرعة','',f(Math.abs(c.net))+' ج',c.net>=0?'gr':'r')}
+ ${old?(w.note?`<div class="mut">${esc(w.note)}</div>`:''):`<div class="chips" style="flex-wrap:wrap">${B('wl','➕ مسحوب').replace('data-z="wl:'+w.id,'data-z="wl:'+w.id+':مسحوب')}${B('wl','🏖️ نزل إجازة').replace('data-z="wl:'+w.id,'data-z="wl:'+w.id+':اجازة')}${c.open?`<button class="chip on" data-z="wret:${c.open.id}">↩️ رجع من الإجازة</button>`:''}${B('wl','💵 قبض مرتب').replace('data-z="wl:'+w.id,'data-z="wl:'+w.id+':قبض مرتب')}${B('wset','🧾 تصفية')}<button class="chip" data-z="wed:${w.id}">✏️ تعديل</button></div>`}
+ ${lg?`<details style="margin-top:8px"><summary class="n">السجل (${logs.length})</summary>${lg}</details>`:''}</div>`}
+window.wkTab=()=>{const h=seg('wk',[['act','👷 الشغالين'],['old','🗂 أرشيف المصفّيين']]),A=S.wk.filter(w=>w.status!='صفي'),O=S.wk.filter(w=>w.status=='صفي').sort((a,b)=>String(b.end).localeCompare(String(a.end))),tm=A.reduce((a,w)=>a+(+w.salary||0),0),box=(k,v)=>`<div class="card"><div class="k">${k}</div><div class="v">${v}</div></div>`;
+ if(sub.wk=='old')return h+(O.map(wcard).join('')||'<div class="card"><div class="empty">لسه مفيش عامل اتصفى</div></div>');
+ return h+`<div class="g2">${box('عدد العمال',A.length)}${box('مرتبات الشهر',f(tm)+' ج')}</div><button class="go" data-z="wadd:1" style="width:100%;margin-top:12px">＋ عامل جديد</button>`+(A.map(wcard).join('')||'<div class="card"><div class="empty">سجّل أول عامل</div></div>')};
+// ---------- أوامر الأزرار
+document.addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(!b)return;const[a,v,v2]=b.dataset.z.split(':');
+ if(a=='ab'){AB=v;render();return}
+ if(!db)return;
+ if(a=='inv'){const t=today();cfgSet({inv_date:t,inv_hist:[...(S.cfg.inv_hist||[]).filter(x=>x!=t).slice(-19),t]});toast('اتسجل الجرد ✅ '+t)}
+ else if(a=='fnew'){FM={id:null,name:'',items:[{n:'',p:'',e:'',kg:'',pr:''}]};render()}
+ else if(a=='fadd'){FM.items.push({n:'',p:'',e:'',kg:'',pr:''});render()}
+ else if(a=='frm'){FM.items.splice(+v,1);if(!FM.items.length)FM.items.push({n:'',p:'',e:'',kg:'',pr:''});render()}
+ else if(a=='fload'){const m=S.feedmix.find(x=>x.id==v);if(m){FM={id:m.id,name:m.name,items:(m.items||[]).map(x=>({n:x.n,p:x.p||'',e:x.e??'',kg:x.kg||'',pr:x.pr||''}))};if(!FM.items.length)FM.items.push({n:'',p:'',e:'',kg:'',pr:''});render()}}
+ else if(a=='fsave'){if(!FM.name.trim())return toast('اكتب اسم الخلطة الأول');const o={name:FM.name.trim(),saved:today(),items:FM.items.filter(x=>x.n||x.kg).map(x=>({n:x.n||'',p:num(x.p),e:x.e===''||x.e==null?'':num(x.e),kg:num(x.kg),pr:num(x.pr)}))};
+  (FM.id?db.collection('feedmix').doc(FM.id).set(o):db.collection('feedmix').add(o).then(r=>{FM.id=r.id})).then(()=>toast('اتحفظت ✅')).catch(()=>toast('معرفتش أحفظ'))}
+ else if(a=='fdel'){if(FM.id&&confirm('حذف خلطة '+FM.name+'؟'))db.collection('feedmix').doc(FM.id).delete().then(()=>{FM={id:null,name:'',items:[{n:'',p:'',e:'',kg:'',pr:''}]};render()}).catch(()=>toast('معرفتش أحذف'))}
+ else if(a=='wadd')zf('عامل جديد',[['name','اسم العامل','text'],['salary','المرتب الشهري','number'],['start','جه امتى','date',today()]],o=>{if(!o.name.trim()){toast('اكتب الاسم');return false}return db.collection('wk').add({name:o.name.trim(),salary:+o.salary||0,start:o.start||today(),status:'شغال'})});
+ else if(a=='wed'){const w=S.wk.find(x=>x.id==v);if(!w)return;zf('تعديل '+w.name,[['name','الاسم','text',w.name],['salary','المرتب الشهري','number',w.salary],['start','جه امتى','date',w.start]],o=>db.collection('wk').doc(v).set({...strip(w),name:o.name.trim()||w.name,salary:+o.salary||0,start:o.start||w.start}));setTimeout(()=>{const fm=document.querySelector('.sheet form');if(fm&&!fm.querySelector('[data-wdel]')){fm.insertAdjacentHTML('beforeend','<button type="button" class="ghost" data-wdel style="color:var(--red)">🗑 حذف العامل وسجله</button>');fm.querySelector('[data-wdel]').onclick=async()=>{if(!confirm('حذف '+w.name+' وكل سجله نهائياً؟'))return;for(const l of S.wklog.filter(l=>l.wid==v))await db.collection('wklog').doc(l.id).delete();await db.collection('wk').doc(v).delete();fm.closest('.sheet').remove()}}})}
+ else if(a=='wl'){const w=S.wk.find(x=>x.id==v);if(!w)return;const t=v2,lv=t=='اجازة',
+  fl=lv?[['date','نزل امتى','date',today()],['ret','رجع امتى (سيبها فاضية لو لسه في الإجازة)','date'],['note','ملاحظات','text']]:[['date','التاريخ','date',today()],['amount',t=='مسحوب'?'المبلغ اللي سحبه':'المبلغ اللي قبضه','number'],['note','ملاحظات','text']];
+  zf((lv?'إجازة – ':t+' – ')+w.name,fl,o=>{if(!lv&&!(+o.amount>0)){toast('اكتب المبلغ');return false}const r={wid:v,type:t,date:o.date||today(),note:(o.note||'').trim()};if(lv){if(o.ret)r.ret=o.ret}else r.amount=+o.amount;return db.collection('wklog').add(r)})}
+ else if(a=='wret'){const l=S.wklog.find(x=>x.id==v);if(l)zf('رجع من الإجازة امتى؟',[['ret','تاريخ الرجوع','date',today()]],o=>db.collection('wklog').doc(v).set({...strip(l),ret:o.ret||today()}),'تسجيل الرجوع')}
+ else if(a=='wld'){if(confirm('مسح السجل ده؟'))db.collection('wklog').doc(v).delete().catch(()=>toast('معرفتش أمسح'))}
+ else if(a=='wset'){const w=S.wk.find(x=>x.id==v);if(!w)return;let step=0;zf('تصفية حساب '+w.name,[['end','تاريخ التصفية','date',today()],['note','ملاحظات','text']],async(o,fm)=>{const end=o.end||today(),c=wcalc(w,end);
+  if(!step){step=1;fm.querySelector('[name=end]').readOnly=true;fm.querySelector('.go').textContent='✅ تأكيد التصفية ونقله للأرشيف';fm.querySelector('.n').insertAdjacentHTML('afterend','<div class="card" style="margin:0;background:var(--card2)">'+row('📅','أيام الشغل',c.tot+' يوم'+(c.lv?' – إجازة '+c.lv+' يوم':''),c.worked+' يوم')+row('🧮','استحقاقه','',f(c.earned)+' ج')+row('💸','مسحوبات','',f(c.adv)+' ج','r')+row('💵','مرتبات قبضها','',f(c.paid)+' ج')+row('🧾',c.net>=0?'المتبقي له':'عليه للمزرعة','',f(Math.abs(c.net))+' ج',c.net>=0?'gr':'r')+'</div>');return false}
+  await db.collection('wk').doc(v).set({...strip(w),status:'صفي',end,note:(o.note||'').trim(),final:{tot:c.tot,lv:c.lv,worked:c.worked,earned:c.earned,adv:c.adv,paid:c.paid,net:c.net}});sub.wk='old';render();toast('اتصفى ✅ واتنقل لأرشيف المصفّيين')},'عرض الحساب')}
+ else if(a=='arch'){} });
+document.addEventListener('click',e=>{const b=e.target.closest('[data-q="bulk:arch"],[data-q="bulk:unarch"]');if(b)doArch(b.dataset.q=='bulk:unarch')});
+const r0=render;render=()=>{if(worker()&&(tab=='feed'||tab=='wk'))tab='herd';r0();if(worker())document.querySelectorAll('[data-t="feed"],[data-t="wk"]').forEach(x=>x.remove())};
+})();
 render();
 })();
 </script>
