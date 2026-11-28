@@ -122,13 +122,15 @@ function home(){
  const mo={};S.tx.forEach(x=>{const k=x.date.slice(0,7);mo[k]=mo[k]||{e:0,i:0};x.type=='ايراد'?mo[k].i+=x.amount:mo[k].e+=x.amount});
  const ks=Object.keys(mo).sort().slice(-5),mx=Math.max(1,...ks.map(k=>Math.max(mo[k].e,mo[k].i)));
  const rec=[...S.tx].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5);
+ const cpc=c?`<h2>تكلفة الراس</h2><div class="card" data-sum="${f(cph)} ج">${[...cl].sort((a,b)=>(b[0]=='شراء خرفان')-(a[0]=='شراء خرفان')).map(([k,o])=>row(o.ic,k,'إجمالي '+f(o.v)+' ج'+(m>0?' · '+Math.round(o.v/m*100)+'% من المصاريف':''),f(o.v/c)+' ج')).join('')}${i?row('💵','(−) إيرادات اللي فات','إجمالي '+f(i)+' ج','−'+f(i/c)+' ج','gr'):''}${row('⚖️','تكلفة الراس','صافي '+f(net)+' ج ÷ '+c+' راس',f(cph)+' ج','r')}<div class="mut" style="margin-top:6px">محسوبة على ${c} راس موجودين دلوقتي، ولو عدد الخرفان اتغير الأرقام بتتغير.</div></div>`:'';
  return `<div class="hero"><div class="sm">${new Date().toLocaleDateString('ar-EG',{month:'long'})}</div><div style="font-size:24px;font-weight:800">أهلاً بيك 👋</div>
  <div class="big">${c} <span style="font-size:18px;font-weight:500">راس حالياً</span></div><div class="pbar"><i style="width:${pct}%"></i></div><div class="sm">بعت ${pct}% من إجمالي الخرفان</div>
  <div class="tiles"><div class="tile"><span class="sm">مشتري</span><b>${bought}</b></div><div class="tile"><span class="sm">مباع</span><b>${sold}</b></div><div class="tile"><span class="sm">نافق</span><b>${cnt('dead')}</b></div></div></div>
  <h2>حاسبة البيع</h2><div class="card"><div class="g2" style="margin:0"><div><div class="lbl">سعر الكيلو النهاردة</div><input type="number" data-cfg="kgprice" value="${kp||''}" placeholder="مثال: 250"></div><div><div class="lbl">هامش الربح المطلوب %</div><input type="number" data-cfg="margin" value="${mg||''}" placeholder="0"></div></div>
  ${kp?`${row('⚖️','وزن التعادل','تكلفة الراس '+f(cph)+' ج',e1(cph/kp)+' كجم')}${row('🎯','أقل وزن للبيع'+(mg?' (ربح '+mg+'%)':''),'على سعر '+kp+' للكيلو',e1(need)+' كجم','gr')}${row('🐑','خرفان ينفع تتباع دلوقتي','من '+wt.length+' خروف موجود ومتوزن',ready.length+' خروف','gr')}${row('💰','إيراد لو بعتهم','الربح على الجاهزين: '+f(pf)+' ج',f(rev)+' ج')}${row('📊','لو بعت القطيع كله بأوزانه الحالية','الصافي بعد التكلفة والإيرادات اللي فاتت',(fin>=0?'ربح ':'خسارة ')+f(Math.abs(fin))+' ج',fin>=0?'gr':'r')}${ready.length?`<div class="mut" style="margin-top:8px">الجاهزين: ${ready.sort((a,b)=>b.w.v-a.w.v).map(x=>x.s.num).join('، ')}</div>`:''}`:'<div class="empty">اكتب سعر الكيلو عشان أحسبلك</div>'}</div>
  <div class="g2"><div class="card"><div class="k">إجمالي المصاريف</div><div class="v r">${f(m)}</div></div><div class="card"><div class="k">الإيرادات</div><div class="v gr">${f(i)}</div></div>
- <div class="card"><div class="k">الصافي</div><div class="v">${f(net)}</div></div><div class="card"><div class="k">تكلفة الراس</div><div class="v">${c?f(net/c):0}</div></div></div>
+ <div class="card" style="grid-column:1/-1"><div class="k">الصافي</div><div class="v">${f(net)}</div></div></div>
+ ${cpc}
  <h2>أكتر حاجة بتصرف عليها</h2><div class="card">${cl.map(([k,o])=>`<div class="row"><div class="ic">${o.ic}</div><div class="grow"><div style="display:flex;justify-content:space-between"><span class="n">${k}</span><span class="mut">${f(o.v)}</span></div><div class="bar"><i style="width:${o.v/cm*100}%"></i></div></div></div>`).join('')||'<div class="empty">لسه مفيش بيانات</div>'}</div>
  <h2>مقارنة الشهور</h2><div class="card"><div class="mut">🟥 مصاريف &nbsp; 🟦 إيرادات</div>${ks.map(k=>`<div style="margin-top:12px"><div class="mut">${new Date(k+'-01').toLocaleDateString('ar-EG',{month:'long'})} — ${f(mo[k].e)} / ${f(mo[k].i)}</div><div class="bar"><i style="width:${mo[k].e/mx*100}%;background:var(--red)"></i></div><div class="bar"><i style="width:${mo[k].i/mx*100}%"></i></div></div>`).join('')}</div>
  <h2>آخر الحركات</h2><div class="card">${rec.map(x=>row(cat(x)[1],x.note,dt(x.date),f(x.amount),x.type=='ايراد'?'gr':x.type=='نافق'?'am':'r')).join('')}</div>`}
@@ -698,7 +700,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(!b
 document.addEventListener('click',e=>{const b=e.target.closest('[data-q="bulk:arch"],[data-q="bulk:unarch"]');if(b)doArch(b.dataset.q=='bulk:unarch')});
 // ---------- تبويبات بشرطة جنبها وبتفتح لتحت
 const OPENK=new Set((()=>{try{return JSON.parse(localStorage.accOpen||'[]')}catch(_){return[]}})());
-const ACCS=[[/حاسبة البيع/,'🧮','--pri'],[/عداد الجاهزين/,'⏳','--c-lact'],[/تنبيهات/,'🔔','--red'],[/توقع يوم البيع/,'📅','--c-male'],[/ربح كل دفعة/,'💰','--c-kid'],[/حاسبة العلف/,'🌾','--c-brown'],[/رأيي في الأداء/,'🧠','--c-vio'],[/قلل المكسب|قللت المكسب/,'📉','--c-org'],[/^الزيادة اليومية/,'📈','--c-kid'],[/^منحنى متوسط الوزن/,'📊','--c-male']];
+const ACCS=[[/حاسبة البيع/,'🧮','--pri'],[/عداد الجاهزين/,'⏳','--c-lact'],[/تنبيهات/,'🔔','--red'],[/توقع يوم البيع/,'📅','--c-male'],[/ربح كل دفعة/,'💰','--c-kid'],[/حاسبة العلف/,'🌾','--c-brown'],[/رأيي في الأداء/,'🧠','--c-vio'],[/قلل المكسب|قللت المكسب/,'📉','--c-org'],[/^الزيادة اليومية/,'📈','--c-kid'],[/^منحنى متوسط الوزن/,'📊','--c-male'],[/^تكلفة الراس/,'🧾','--c-org']];
 function accBuild(raw,nodes,before){const sp=ACCS.find(x=>x[0].test(raw));if(!sp)return false;
  const title=/^\p{Extended_Pictographic}/u.test(raw)?raw:sp[1]+' '+raw,key=tab+'|'+(tab=='mom'?sub.mom:tab=='herd'?sub.herd:'')+'|'+raw.replace(/[^\p{L}\p{N}\s]/gu,'').trim(),op=OPENK.has(key),a=document.createElement('div');
  a.className='acc'+(op?' open':'');a.dataset.k=key;a.style.setProperty('--c','var('+sp[2]+')');
@@ -720,4 +722,5 @@ const r1=render;render=()=>{r1();try{accordionize()}catch(e){console.error(e)}};
 render();
 })();
 </script>
+<script>if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body></html>
