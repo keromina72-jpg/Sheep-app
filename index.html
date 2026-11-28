@@ -63,6 +63,30 @@ nav button{padding:14px 0}
 html,body{max-width:100%;overflow-x:hidden}img{max-width:100%}.mut{overflow-wrap:anywhere}
 @media(max-width:380px){.big{font-size:34px}.hero{padding:18px}.g2{gap:8px}.chip{padding:8px 11px}}
 #topbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}@media(min-width:900px){#topbar{max-width:1040px;margin-left:auto;margin-right:auto}}
+
+/* ===== تبويبات الشرطة + جداول الأمهات ===== */
+:root{--c-preg:#c2417a;--c-lact:#b5760a;--c-empty:#3f7fbf;--c-kid:#1b8f80;--c-male:#3b78d8;--c-gen:#7a7f66;--c-vio:#7b5cc4;--c-brown:#9a6a2f;--c-org:#d4622a}
+:root[data-theme="dark"]{--c-preg:#f27fb0;--c-lact:#f2b84b;--c-empty:#7db4ef;--c-kid:#55d1c0;--c-male:#7aaeff;--c-gen:#b5b99a;--c-vio:#b9a3ff;--c-brown:#d9a866;--c-org:#ff9a66}
+.gh{display:flex;align-items:center;justify-content:space-between;margin:22px 4px 0;font-weight:800;font-size:17px;color:var(--c)}
+.gh b{background:var(--c);color:#fff;border-radius:99px;min-width:26px;text-align:center;padding:1px 10px;font-size:13px}
+.mtb{padding:0!important;overflow:hidden;border-top:5px solid var(--c);margin-top:8px}
+.mt2 th{background:var(--card2);background:color-mix(in srgb,var(--c) 20%,var(--card));color:var(--c);font-size:13px;font-weight:800;padding:10px}
+.mt2 td{background:var(--card);background:color-mix(in srgb,var(--c) 7%,var(--card));border-top:1px solid var(--card2);border-top:1px solid color-mix(in srgb,var(--c) 22%,var(--card))}
+.mt2 tr:nth-child(odd) td{background:var(--card);background:color-mix(in srgb,var(--c) 3%,var(--card))}
+.mt2 td:first-child b{display:inline-block;min-width:38px;padding:4px 8px;border-radius:12px;background:var(--c);color:#fff;font-size:15px}
+.pill{display:inline-block;background:var(--c);color:#fff;border-radius:99px;padding:3px 11px;font-size:12.5px;font-weight:800}
+.mt2 .sub{display:block;font-size:11.5px;font-weight:800;margin-top:2px}
+.acc{margin-top:14px;--c:var(--pri)}
+.acc>.ah{display:flex;align-items:center;gap:10px;padding:14px 16px;border-radius:20px;background:var(--card);background:color-mix(in srgb,var(--c) 11%,var(--card));border-inline-start:5px solid var(--c);box-shadow:var(--sh);font-weight:800;font-size:16.5px;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+.acc>.ah:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+.acc .dash{display:block;flex:none;width:16px;height:4px;border-radius:2px;background:var(--c);opacity:.55;transition:width .25s,opacity .25s}
+.acc.open>.ah .dash{width:30px;opacity:1}
+.acc .bd{margin-inline-start:auto;background:var(--c);color:#fff;border-radius:99px;min-width:24px;text-align:center;padding:1px 9px;font-size:13px}
+.acc>.ab{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .28s ease,visibility 0s .28s}
+.acc.open>.ab{grid-template-rows:1fr;visibility:visible;transition:grid-template-rows .28s ease,visibility 0s}
+.acc .abi{min-height:0;overflow:hidden}
+.acc .abi>.card{margin:10px 0 2px;box-shadow:none;border:1.5px solid var(--card2);border:1.5px solid color-mix(in srgb,var(--c) 30%,var(--card2))}
+@media(prefers-reduced-motion:reduce){.acc>.ab,.acc .dash{transition:none}}
 </style><script>window.onerror=function(m,u,l){var d=document.getElementById('boot');if(d){d.style.color='#e5484d';d.innerHTML+='<br>خطأ: '+m+' (سطر '+l+')'}}</script></head><body>
 <div id="boot" style="text-align:center;font-weight:700"></div>
 <div id="login" class="sheet" style="display:none;align-items:center;justify-content:center;background:#fff"><form id="lf" style="border-radius:30px;max-width:380px;margin:16px;background:#fff;box-shadow:0 8px 30px rgba(0,0,0,.12);border:1px solid #eee;color:#2a2f1c"><div style="font-size:42px;text-align:center">🐑</div><div class="n" style="font-size:20px;text-align:center">أهلاً بيك في خرفاني 👋</div><input name="email" type="email" placeholder="الإيميل" required autocomplete="username"><input name="pass" type="password" placeholder="الباسورد" required autocomplete="current-password"><div id="lerr" class="r" style="text-align:center"></div><button type="button" class="chip" id="forgot" style="justify-self:center">نسيت الباسورد؟</button><button type="button" class="chip" id="instBtn" style="justify-self:center">📲 إزاي أثبّته كتطبيق؟</button><button class="ghost">دخول بحسابي</button><div class="mut" style="text-align:center">أو</div><button type="button" class="go" id="demoBtn">🧪 جرّب بيانات تجريبية</button><div class="mut" style="text-align:center;font-size:12px">بيانات وهمية للتفرّج بس – مفيهاش أي حاجة من بيانات المزرعة</div><button type="button" class="ghost" id="addFarmBtn">🏡 عايز تشترك في خرفاني؟</button></form></div>
@@ -171,7 +195,12 @@ function mom(){const h=seg('mom',MS),box=(k,v,c='')=>`<div class="card"><div cla
  return h+`<div class="g2">${box('إجمالي الأمهات',c)}${box('حوامل',cn('حامل'),'gr')}${box('ولدت (رضاعة)',cn('ولدت'))}${box('مواليد أحياء',aT)}${box('ذكور / إناث',aM+' / '+aF)}${box('مواليد نافقة',dead,'r')}</div>
  <div class="card"><div class="n">علف الأمهات – نصيب الراس في اليوم (كجم)</div><div class="g2" style="margin-top:8px"><div><div class="lbl">علف</div><input type="number" step="0.1" data-cfg="m_feed" value="${g.m_feed||''}"></div><div><div class="lbl">دريس</div><input type="number" step="0.1" data-cfg="m_hay" value="${g.m_hay||''}"></div><div><div class="lbl">تبن</div><input type="number" step="0.1" data-cfg="m_straw" value="${g.m_straw||''}"></div></div>
  <div class="mut" style="margin:10px 0 4px">إجمالي اليوم لـ ${c} أم</div>${[['🌾','علف',g.m_feed],['🌿','دريس',g.m_hay],['🪵','تبن',g.m_straw]].map(([ic,nm,p])=>row(ic,nm,p?'للراس '+p+' كجم'+(c&&p>0?' · الطن يكفي '+Math.floor(1000/(p*c))+' يوم':''):'اكتب نصيب الراس فوق',p?e1(p*c)+' كجم':'—')).join('')}</div>
- <div class="card" style="padding:8px 0"><div class="tbl"><table><tr><th>رقم</th><th>الحالة</th><th>مواليد</th><th>آخر سونار</th><th>الولادة المتوقعة</th><th>الكبش</th></tr>${[...S.mom].sort((a,b)=>String(a.num).localeCompare(String(b.num),undefined,{numeric:true})).map(m=>`<tr data-edit="mom:${m.id}"><td><b>${esc(m.num)}</b></td><td class="${m.status=='حامل'?'gr':''}">${esc(m.status)}</td><td>${kids(m)||'—'}</td><td>${m.sdate?dt(m.sdate):'—'}</td><td>${m.due?dt(m.due):'—'}</td><td>${esc(m.ram||'—')}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">لا توجد أمهات</td></tr>'}</table></div></div>`}
+  `+(()=>{const dl=x=>Math.ceil((new Date(x+'T00:00:00')-Date.now())/864e5),ns=(a,b)=>String(a.num).localeCompare(String(b.num),undefined,{numeric:true}),ps=(a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||ns(a,b),
+ ST=[['حامل','🤰','حوامل','--c-preg'],['ولدت','🍼','ولدت (رضاعة)','--c-lact'],['فاضية','🌿','فاضية','--c-empty']],
+ tr=m=>{const d=m.status=='حامل'&&m.due?dl(m.due):null;return `<tr data-edit="mom:${m.id}"><td><b>${esc(m.num)}</b></td><td><span class="pill">${esc(m.status||'—')}</span></td><td>${kids(m)||'—'}</td><td>${m.sdate?dt(m.sdate):'—'}</td><td>${m.due?dt(m.due):'—'}${d!=null?`<span class="sub ${d<=3?'r':d<=14?'am':'gr'}">${d<0?'متأخرة '+(-d)+' يوم':d==0?'النهاردة':'باقي '+d+' يوم'}</span>`:''}</td><td>${esc(m.ram||'—')}</td></tr>`},
+ tb=(ic,t,col,A)=>A.length?`<div class="gh" style="--c:var(${col})"><span>${ic} ${t}</span><b>${A.length}</b></div><div class="card mtb" style="--c:var(${col})"><div class="tbl"><table class="mt2"><tr><th>رقم</th><th>الحالة</th><th>مواليد</th><th>آخر سونار</th><th>الولادة المتوقعة</th><th>الكبش</th></tr>${A.map(tr).join('')}</table></div></div>`:'';
+ const o=S.mom.filter(m=>!ST.some(x=>x[0]==m.status)).sort(ns);
+ return S.mom.length?ST.map(([s,ic,t,col])=>tb(ic,t,col,S.mom.filter(m=>m.status==s).sort(s=='حامل'?ps:ns))).join('')+tb('🐑','حالة تانية','--c-gen',o):'<div class="card"><div class="empty">لا توجد أمهات</div></div>'})()+``}
 function render(){$('#app').innerHTML={home,tx:txv,herd,care,mom,feed:()=>window.feedTab(),wk:()=>window.wkTab()}[tab]();$('#nav').innerHTML=NAV.map(([id,ic,t])=>`<button data-t="${id}" class="${id==tab?'on':''}"><span>${ic}</span>${t}</button>`).join('');
  const fb={home:'＋ مصروف',tx:'＋ حركة',herd:sub.herd=='arch'?'':sub.herd=='move'?'＋ حركة أغنام':sub.herd=='batch'?'＋ دفعة':'＋ خروف',care:sub.care=='meds'?'＋ دواء':'＋ تعامل بيطري',mom:{ewe:'＋ أم',birth:'＋ ولادة',scan:'＋ كشف',mvet:'＋ تعامل بيطري للأمهات',mtx:'＋ مصروف أمهات'}[sub.mom]}[tab];$('#fab').textContent=fb;$('#fab').hidden=!fb;
  const need=db&&['tx','hd','sheep','vet','batch'].some(k=>!S[k].length&&loaded[k]);$('#msg').innerHTML=''}
@@ -651,7 +680,26 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(!b
   await db.collection('wk').doc(v).set({...strip(w),status:'صفي',end,note:(o.note||'').trim(),final:{tot:c.tot,lv:c.lv,worked:c.worked,earned:c.earned,adv:c.adv,paid:c.paid,net:c.net}});sub.wk='old';render();toast('اتصفى ✅ واتنقل لأرشيف المصفّيين')},'عرض الحساب')}
  else if(a=='arch'){} });
 document.addEventListener('click',e=>{const b=e.target.closest('[data-q="bulk:arch"],[data-q="bulk:unarch"]');if(b)doArch(b.dataset.q=='bulk:unarch')});
+// ---------- تبويبات بشرطة جنبها وبتفتح لتحت
+const OPENK=new Set((()=>{try{return JSON.parse(localStorage.accOpen||'[]')}catch(_){return[]}})());
+const ACCS=[[/حاسبة البيع/,'🧮','--pri'],[/عداد الجاهزين/,'⏳','--c-lact'],[/تنبيهات/,'🔔','--red'],[/توقع يوم البيع/,'📅','--c-male'],[/ربح كل دفعة/,'💰','--c-kid'],[/حاسبة العلف/,'🌾','--c-brown'],[/رأيي في الأداء/,'🧠','--c-vio'],[/قلل المكسب|قللت المكسب/,'📉','--c-org']];
+function accBuild(raw,nodes,before){const sp=ACCS.find(x=>x[0].test(raw));if(!sp)return false;
+ const title=/^\p{Extended_Pictographic}/u.test(raw)?raw:sp[1]+' '+raw,key=tab+'|'+(tab=='mom'?sub.mom:tab=='herd'?sub.herd:'')+'|'+raw.replace(/[^\p{L}\p{N}\s]/gu,'').trim(),op=OPENK.has(key),a=document.createElement('div');
+ a.className='acc'+(op?' open':'');a.dataset.k=key;a.style.setProperty('--c','var('+sp[2]+')');
+ const bd=/تنبيهات/.test(raw)?nodes.reduce((n,x)=>n+x.querySelectorAll('.row').length,0):0;
+ a.innerHTML='<div class="ah" role="button" tabindex="0" aria-expanded="'+op+'"><span class="at"></span><i class="dash"></i>'+(bd?'<span class="bd">'+bd+'</span>':'')+'</div><div class="ab"><div class="abi"></div></div>';
+ a.querySelector('.at').textContent=title;before.parentNode.insertBefore(a,before);const inn=a.querySelector('.abi');nodes.forEach(n=>inn.append(n));return true}
+function accordionize(){const app=document.getElementById('app');if(!app)return;
+ [...app.querySelectorAll('h2')].forEach(h=>{if(h.closest('.acc'))return;const raw=h.textContent.trim();if(!ACCS.some(x=>x[0].test(raw)))return;
+  const nodes=[];let n=h.nextElementSibling;while(n&&n.classList.contains('card')){nodes.push(n);n=n.nextElementSibling}
+  if(nodes.length&&accBuild(raw,nodes,h))h.remove()});
+ [...app.querySelectorAll('.card')].forEach(c=>{if(c.closest('.acc'))return;const t=c.firstElementChild;if(!t||!t.classList.contains('n'))return;const raw=t.textContent.trim();
+  if(!/حاسبة العلف|رأيي في الأداء|قلل المكسب/.test(raw))return;if(accBuild(raw,[c],c))t.remove()})}
+const accTgl=h=>{const a=h.parentElement,o=a.classList.toggle('open');h.setAttribute('aria-expanded',o);o?OPENK.add(a.dataset.k):OPENK.delete(a.dataset.k);try{localStorage.accOpen=JSON.stringify([...OPENK])}catch(_){}};
+document.addEventListener('click',e=>{const h=e.target.closest('.acc>.ah');if(h)accTgl(h)});
+document.addEventListener('keydown',e=>{if(e.key!='Enter'&&e.key!=' ')return;const h=e.target.closest&&e.target.closest('.acc>.ah');if(h&&e.target===h){e.preventDefault();accTgl(h)}});
 const r0=render;render=()=>{if(worker()&&(tab=='feed'||tab=='wk'))tab='herd';r0();if(worker())document.querySelectorAll('[data-t="feed"],[data-t="wk"]').forEach(x=>x.remove())};
+const r1=render;render=()=>{r1();try{accordionize()}catch(e){console.error(e)}};
 })();
 render();
 })();
