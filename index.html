@@ -793,7 +793,7 @@ async function doClose(N,live,o){
  const M=N+1,d=today(),note='متبقي من دورة '+N,lids=new Set(live.map(s=>s.id)),soldI=S.sheep.filter(s=>s.status=='مباع').map(sinfo);
  if(!confirm('تقفل الدورة '+N+' وتبدأ دورة '+M+'؟\n• '+live.length+' خروف بيكملوا بتكلفة: '+o[1]+'\n• باقي الدورة (مصاريف/حركة/دفعات/مباع/نافق) بيتحفظ كله'))return;
  try{dl('نسخة-قبل-إقفال-دورة-'+N+'-'+today()+'.json',JSON.stringify(S,null,1),'application/json')}catch(e){}
- const snap={n:N,closed:d,undo:Object.fromEntries(live.map(s=>[s.id,{o:s.open??null,b:s.batch??null,c:s.ccost??null}])),opt:o[0],left:live.length,open:o[2].reduce((p,c)=>p+c,0),buy:S.batch.reduce((a,b)=>a+(+b.price||0),0),sold:soldI.length,dead:S.sheep.filter(s=>s.status=='نافق'&&!s.liq).length,rev:soldI.reduce((a,i)=>a+(i.p||0),0),prof:soldI.reduce((a,i)=>a+(i.prof!=null?i.prof:0),0),exp:sum('مصروف'),dl:sum('نافق'),inc:sum('ايراد')};try{snap.rep=cycBuild(N);delete snap.rep.roster;snap.rep.closed=true;if(window.__cyn)snap.rep.name=window.__cyn}catch(e){console.error(e)}window.__strip=false;const by=()=>new TextEncoder().encode(JSON.stringify({...S.cfg,cycles:[...(S.cfg.cycles||[]),snap]})).length;if(by()>700000){delete snap.rep;window.__strip=by()>700000;toast('التقرير المجمّد كبير – هيتحسب من البيانات مباشرة')}
+ const snap={n:N,closed:d,undo:Object.fromEntries(live.map(s=>[s.id,{o:s.open??null,b:s.batch??null,c:s.ccost??null}])),opt:o[0],left:live.length,open:o[2].reduce((p,c)=>p+c,0),buy:S.batch.reduce((a,b)=>a+(+b.price||0),0),sold:soldI.length,dead:S.sheep.filter(s=>s.status=='نافق'&&!s.liq).length,rev:soldI.reduce((a,i)=>a+(i.p||0),0),prof:soldI.reduce((a,i)=>a+(i.prof!=null?i.prof:0),0),exp:sum('مصروف'),dl:sum('نافق'),inc:sum('ايراد')};try{const rp=cycBuild(N);delete rp.roster;rp.closed=true;if(window.__cyn)rp.name=window.__cyn;snap.rep=JSON.stringify(rp)}catch(e){console.error(e)}window.__strip=false;const by=()=>new TextEncoder().encode(JSON.stringify({...S.cfg,cycles:[...(S.cfg.cycles||[]),snap]})).length;if(by()>700000){delete snap.rep;window.__strip=by()>700000;toast('التقرير المجمّد كبير – هيتحسب من البيانات مباشرة')}
  try{
   const old=S.sheep.filter(s=>!s.liq&&!lids.has(s.id)),tag=c=>(b,x)=>b.set(db.collection(c).doc(x.id),{..._st(x),cyc:N});
   await _qa(S.tx,tag('tx'));await _qa(S.hd,tag('hd'));await _qa(S.batch,tag('batch'));
@@ -981,7 +981,7 @@ function build(n){
   deadL:dead.map(p=>[p.num,p.s.dead_date||'',p.b,lastS(p),p.cost||null,p.s.note||'']),
   liveL:live.map(p=>[p.num,p.s.barn||'',p.b,p.lw,p.lk||'',p.cost||null,p.s.health||'']),roster:P.map(p=>[p.num,p.b,p.st,p.s.barn||'',p.fw,p.lw,p.gain,p.d,p.g==null?null:Math.round(p.g*1000),p.cost||null,p.kg||null,p.val==null?null:Math.round(p.val),p.s.sold_date||p.s.dead_date||'',p.s.buyer||'']),Q}));
 }
-function getR(n){const sn=CL().find(c=>c.n==n);return sn&&sn.rep?{...sn.rep,frozen:true}:build(n)}
+function getR(n){const sn=CL().find(c=>c.n==n);return sn&&sn.rep?{...(typeof sn.rep=='string'?JSON.parse(sn.rep):sn.rep),frozen:true}:build(n)}
 
 // ---------- رسم التقرير ----------
 const kd=(k,v,c='')=>'<div class="kc"><div class="k">'+k+'</div><div class="v '+c+'">'+v+'</div></div>',
