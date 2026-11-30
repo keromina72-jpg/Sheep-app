@@ -727,24 +727,28 @@ render();
 </script>
 <script>
 // ===== دفعات: حسابات البيع من الأرشيف + تصفية العنبر + تصفية بيطري العنبر =====
+/*MVH*/const SPL=s=>String(s??'').split(/[,،\s]+/).filter(Boolean);
+const mvS=H=>{const mp={},tot={};(H||[]).filter(h=>h.type=='sell').forEach(h=>{const d=h.date||'',by=h.buyer||'',k=d+'|'+by,ns=SPL(h.snum);ns.forEach(n=>mp[n]={d,by});const t=tot[k]=tot[k]||{d,by,n:0,nn:0};t.n+=+h.count||ns.length;t.nn+=ns.length});return{mp,tot}};
+const soldL=(sh,mv)=>sh.filter(s=>s.status=='مباع'||(mv.mp[String(s.num)]&&s.status!='نافق')).map(s=>{const m=mv.mp[String(s.num)];return m?{...s,sold_date:s.sold_date||m.d,buyer:s.buyer||m.by}:s});
+const exOf=(L,mv)=>{const c={},mm={};L.forEach(s=>{const k=(s.sold_date||'')+'|'+(s.buyer||'');c[k]=(c[k]||0)+1;const m=mv.mp[String(s.num)];if(m){const q=m.d+'|'+m.by;mm[q]=(mm[q]||0)+1}});return Object.values(mv.tot).map(t=>{const k=t.d+'|'+t.by;return{d:t.d,by:t.by,n:Math.max(0,t.n-t.nn)-Math.max(0,(c[k]||0)-(mm[k]||0))}}).filter(x=>x.n>0)};/*MVH*/
 function batchView(){
  const h=seg('herd',[['sheep','الخرفان'],['move','الحركة'],['batch','الدفعات']]),
  bx=(k,v,c='')=>`<div class="card"><div class="k">${k}</div><div class="v ${c}">${v}</div></div>`,
  nb=x=>+x.count||bn(x),tp=S.batch.reduce((a,b)=>a+(+b.price||0),0),th=S.batch.reduce((a,b)=>a+(+b.price?nb(b):0),0),
  allSold=S.sheep.filter(s=>s.status=='مباع').map(sinfo),rev=allSold.reduce((a,i)=>a+(i.p||0),0),prof=allSold.reduce((a,i)=>a+(i.prof!=null?i.prof:0),0);
- const groups=L=>{const m={};L.forEach(s=>{const k=(s.sold_date||'')+'|'+(s.buyer||'');(m[k]=m[k]||{d:s.sold_date||'',by:s.buyer||'',a:[]}).a.push(s)});
+ const MV=mvS(S.hd),groups=(L,X)=>{const m={};L.forEach(s=>{const k=(s.sold_date||'')+'|'+(s.buyer||'');(m[k]=m[k]||{d:s.sold_date||'',by:s.buyer||'',a:[]}).a.push(s)});(X||[]).forEach(x=>{const k=(x.d||'')+'|'+(x.by||'');(m[k]=m[k]||{d:x.d||'',by:x.by||'',a:[]}).x=x.n});
   return Object.values(m).sort((x,y)=>y.d.localeCompare(x.d)).map(g=>{
-   const I=g.a.map(sinfo),W=I.filter(i=>i.w),pr=I.filter(i=>i.p),rv=pr.reduce((a,i)=>a+i.p,0),kgP=pr.reduce((a,i)=>a+i.w.l,0),aw=W.length?W.reduce((a,i)=>a+i.w.l,0)/W.length:0,
+   if(!g.a.length)return row('💰','بيعة'+(g.d?' '+dt(g.d):'')+(g.by?' · '+g.by:''),'<b>'+g.x+' خروف</b> · مسجلين في الحركة بدون أرقام','—');const I=g.a.map(sinfo),W=I.filter(i=>i.w),pr=I.filter(i=>i.p),rv=pr.reduce((a,i)=>a+i.p,0),kgP=pr.reduce((a,i)=>a+i.w.l,0),aw=W.length?W.reduce((a,i)=>a+i.w.l,0)/W.length:0,
    cost=I.filter(i=>i.prof!=null).reduce((a,i)=>a+i.cost,0),pf=I.filter(i=>i.prof!=null).reduce((a,i)=>a+i.prof,0),has=I.some(i=>i.prof!=null),ms=I.length-pr.length,
    nums=g.a.map(s=>s.num).slice(0,12).map(esc).join('، ')+(g.a.length>12?'…':''),
    cm={};g.a.forEach(s=>{const k=batchOf(s);cm[k]=(cm[k]||0)+1});
    const comp=Object.entries(cm).sort((x,y)=>y[1]-x[1]).map(([k,n])=>k=='—'?n+' بدون دفعة':n+' من '+esc(k)).join(' + ');
-   return row('💰','بيعة'+(g.d?' '+dt(g.d):'')+(g.by?' · '+g.by:''),'<b>'+comp+'</b> · '+g.a.length+' خروف'+(aw?' · متوسط الوزن النهائي '+e1(aw)+' كجم':'')+(kgP?' · '+f(rv/kgP)+' ج/كجم':'')+(rv?' · إيراد '+f(rv)+' ج':'')+(cost?' · تكلفة '+f(cost)+' ج':'')+(ms?' · ناقص سعر/وزن '+ms:'')+' · أرقام: '+nums,has?(pf>=0?'+':'−')+f(Math.abs(pf)):'—',has?(pf>=0?'gr':'r'):'')+(window.saleBtns?saleBtns(g):'')}).join('')};
- const card=(b)=>{const all=S.sheep.filter(x=>batchRec(x)===b),live=all.filter(x=>x.status=='موجود'),sd=all.filter(x=>x.status=='مباع'),dd=all.filter(x=>x.status=='نافق'),rs=live.map(rate).filter(x=>x!=null),act=rs.length?rs.reduce((a,c)=>a+c,0)/rs.length:null,bg=bgain(b);
+   return row('💰','بيعة'+(g.d?' '+dt(g.d):'')+(g.by?' · '+g.by:''),'<b>'+comp+'</b> · '+g.a.length+' خروف'+(g.x?' + '+g.x+' بدون أرقام (من الحركة)':'')+(aw?' · متوسط الوزن النهائي '+e1(aw)+' كجم':'')+(kgP?' · '+f(rv/kgP)+' ج/كجم':'')+(rv?' · إيراد '+f(rv)+' ج':'')+(cost?' · تكلفة '+f(cost)+' ج':'')+(ms?' · ناقص سعر/وزن '+ms:'')+' · أرقام: '+nums,has?(pf>=0?'+':'−')+f(Math.abs(pf)):'—',has?(pf>=0?'gr':'r'):'')+(window.saleBtns?saleBtns(g):'')}).join('')};
+ const card=(b)=>{const all=S.sheep.filter(x=>batchRec(x)===b),live=all.filter(x=>x.status=='موجود'&&!MV.mp[String(x.num)]),sd=all.filter(x=>x.status=='مباع'||(MV.mp[String(x.num)]&&x.status!='نافق')),dd=all.filter(x=>x.status=='نافق'),rs=live.map(rate).filter(x=>x!=null),act=rs.length?rs.reduce((a,c)=>a+c,0)/rs.length:null,bg=bgain(b);
   return `<div class="card"><div data-edit="batch:${b.id}">${row('📦',b.note,`${Array.isArray(b.nums)&&b.nums.length?'الأرقام: '+b.nums.slice(0,15).join('، ')+(b.nums.length>15?'…':''):'من '+b.from_+' إلى '+b.to} · ${nb(b)} راس · ${dt(b.date)}${+b.price?' · الراس '+f(b.price/nb(b)):''}${b.health?' · '+esc(b.health):''}${b.breed?' · '+esc(b.breed)+' · متوقع '+f(bg*1000)+' جم/يوم'+(act!=null?' · الفعلي '+f(act*1000)+' جم/يوم'+(act<bg*0.8?' ⚠️ أقل من المتوقع':''):''):''}`,+b.price?f(b.price)+' ج':'—',+b.price?'r':'')}</div><div class="mut" style="margin:4px 0">🐑 موجود ${live.length} · 💰 مباع ${sd.length} · 💀 نافق ${dd.length}</div></div>`};
- const allSoldSheep=S.sheep.filter(x=>x.status=='مباع'),soldGroupsN=new Set(allSoldSheep.map(s=>(s.sold_date||'')+'|'+(s.buyer||''))).size;
- const pc=(S.cfg&&S.cfg.cycles||[]).slice().reverse().map(c=>{const sd=((S.old&&S.old.sheep)||[]).filter(s=>s.cyc==c.n&&s.status=='مباع');return `<div class="card">${row('📚','دورة '+c.n+' · اتقفلت '+dt(c.closed),'شراء '+f(c.buy)+' ج · إيراد '+f(c.rev)+' ج · مباع '+c.sold+' · نافق '+c.dead+' · كمّل '+c.left+' للدورة اللي بعدها',(c.prof>=0?'+':'−')+f(Math.abs(c.prof)),c.prof>=0?'gr':'r')}${groups(sd)}</div>`}).join('');
- return h+`<div class="chips"><button class="chip on" data-closecyc="1">🔒 إقفال الدورة ${CYC()} وبدء دورة جديدة</button></div><div class="g2">${bx('عدد الدفعات',S.batch.length)}${bx('إجمالي الشراء',f(tp),'r')}${bx('رؤوس مسعّرة',th)}${bx('متوسط سعر الراس',th?f(tp/th):'—')}${bx('إيراد المباع',f(rev),'gr')}${bx('مكسب المباع',(prof>=0?'+':'−')+f(Math.abs(prof)),prof>=0?'gr':'r')}</div>${S.batch.map(card).join('')||'<div class="card"><div class="empty">لا توجد دفعات</div></div>'}${allSoldSheep.length?`<h2>💰 المبيعات · ${soldGroupsN} بيعة · ${allSoldSheep.length} خروف</h2><div class="card">${groups(allSoldSheep)}</div>`:''}${pc?'<h2>📚 الدورات السابقة</h2>'+pc:''}`}
+ const allSoldSheep=soldL(S.sheep,MV),gx=exOf(allSoldSheep,MV),gxN=gx.reduce((a,x)=>a+x.n,0),soldGroupsN=new Set([...allSoldSheep.map(s=>(s.sold_date||'')+'|'+(s.buyer||'')),...gx.map(x=>x.d+'|'+x.by)]).size;
+ const pc=(S.cfg&&S.cfg.cycles||[]).slice().reverse().map(c=>{const mo=mvS(((S.old&&S.old.hd)||[]).filter(h=>h.cyc==c.n)),sd=soldL(((S.old&&S.old.sheep)||[]).filter(s=>s.cyc==c.n),mo);return `<div class="card">${row('📚','دورة '+c.n+' · اتقفلت '+dt(c.closed),'شراء '+f(c.buy)+' ج · إيراد '+f(c.rev)+' ج · مباع '+c.sold+' · نافق '+c.dead+' · كمّل '+c.left+' للدورة اللي بعدها',(c.prof>=0?'+':'−')+f(Math.abs(c.prof)),c.prof>=0?'gr':'r')}${groups(sd,exOf(sd,mo))}</div>`}).join('');
+ return h+`<div class="chips"><button class="chip on" data-closecyc="1">🔒 إقفال الدورة ${CYC()} وبدء دورة جديدة</button></div><div class="g2">${bx('عدد الدفعات',S.batch.length)}${bx('إجمالي الشراء',f(tp),'r')}${bx('رؤوس مسعّرة',th)}${bx('متوسط سعر الراس',th?f(tp/th):'—')}${bx('إيراد المباع',f(rev),'gr')}${bx('مكسب المباع',(prof>=0?'+':'−')+f(Math.abs(prof)),prof>=0?'gr':'r')}</div>${S.batch.map(card).join('')||'<div class="card"><div class="empty">لا توجد دفعات</div></div>'}${allSoldSheep.length||gxN?`<h2>💰 المبيعات · ${soldGroupsN} بيعة · ${allSoldSheep.length+gxN} خروف</h2><div class="card">${groups(allSoldSheep,gx)}</div>`:''}${pc?'<h2>📚 الدورات السابقة</h2>'+pc:''}`}
 
 const _qc=(A,fn)=>{for(let i=0;i<A.length;i+=400){const b=db.batch();A.slice(i,i+400).forEach(x=>fn(b,x));b.commit().catch(e=>toast('معرفتش أحفظ: '+(e.code||e.message)))}},_st=o=>{const{id,...r}=o;return r};
 async function liqBarn(){
@@ -920,7 +924,7 @@ const expCat=x=>{if(x.carry)return'رؤوس مرحّلة من دورة سابق�
 
 // ---------- بناء بيانات التقرير (أرقام بس، بتتخزن كما هي) ----------
 function build(n){
- const D=data(n),WOK=v=>+v>=2&&+v<=250,hs=new Set(D.hd.filter(h=>h.type=='sell'&&h.snum).map(h=>String(h.snum)));let bad=0;
+ const D=data(n),WOK=v=>+v>=2&&+v<=250,hs=new Set(D.hd.filter(h=>h.type=='sell'&&h.snum).flatMap(h=>String(h.snum).split(/[,،\s]+/).filter(Boolean)));let bad=0;
  const P=D.sh.map(s=>{
   const ks=Object.keys(s.w||{}).sort(),ok=ks.filter(k=>WOK(s.w[k]));bad+=ks.length-ok.length;
   const e=s.status=='مباع'&&s.sold_date?ok.filter(k=>k<=s.sold_date):ok,ee=e.length?e:ok,lk=ee[ee.length-1],fk=ok[0],
@@ -973,7 +977,7 @@ function build(n){
   fe=sm(ex.map(x=>+x.amount||0)),fi=sm(D.tx.filter(x=>x.type=='ايراد').map(x=>+x.amount||0)),fh=H.start+H.buy+H.born,fa=fh?fe/fh:null,
   FIN={exp:fe,inc:fi,heads:fh,avg:fa,sold:H.sell,dead:H.dead,live:H.bal,soldC:fa==null?null:fa*H.sell,deadC:fa==null?null:fa*H.dead,liveC:fa==null?null:fa*H.bal,
    res:fa==null?null:fi-fa*H.sell,net:fi-fe,netS:fa==null?null:fi-fe+fa*H.bal,bb:sm(D.ba.map(b=>+b.price||0)),
-   unl:Math.max(0,H.sell-D.hd.filter(h=>h.type=='sell'&&h.snum).reduce((a,h)=>a+(+h.count||1),0)),ops:new Set(D.hd.filter(h=>h.type=='sell').map(h=>(h.date||'')+'|'+(h.buyer||''))).size},sdm={};
+   unl:Math.max(0,H.sell-D.hd.filter(h=>h.type=='sell'&&h.snum).reduce((a,h)=>a+String(h.snum).split(/[,،\s]+/).filter(Boolean).length,0)),ops:new Set(D.hd.filter(h=>h.type=='sell').map(h=>(h.date||'')+'|'+(h.buyer||''))).size},sdm={};
  D.hd.filter(h=>h.type=='sell').forEach(h=>{const d=h.date||'';(sdm[d]=sdm[d]||{n:0,v:0}).n+=+h.count||0});D.tx.filter(x=>x.type=='ايراد').forEach(x=>{const d=x.date||'';(sdm[d]=sdm[d]||{n:0,v:0}).v+=+x.amount||0});
  q('مفيش إيراد مسجل في الحسابات رغم إن الحركة فيها بيع '+H.sell+' راس.',H.sell&&!fi);q('مفيش مصروفات مسجلة للدورة – تكلفة الراس غير متاحة.',!fe);
  const FD={mx:(S.feedmix||[]).filter(m=>!m.saved||m.saved<=D.en).map(m=>{const it=(m.items||[]).map(x=>[x.n||'',+x.kg||0,+x.pr||0,+x.p||0]),t=sm(it.map(x=>x[1]));return{n:m.name||'',d:m.saved||'',t,c:sm(it.map(x=>x[1]*x[2])),cp:t?sm(it.map(x=>x[1]*x[3]))/t:null,it,a:!!(S.cfg&&S.cfg.fmact&&S.cfg.fmact==m.id)}}).sort((x,y)=>(y.a?1:0)-(x.a?1:0)),
