@@ -146,7 +146,7 @@ function herd(){let h=seg('herd',[['sheep','الخرفان'],['move','الحرك
  const all=S.sheep.filter(s=>bf=='-'?!s.barn:String(s.barn)==bf),live=all.filter(s=>s.status=='موجود'),ws=live.map(lastW).filter(Boolean).map(w=>+w.v),tot=ws.reduce((a,b)=>a+b,0),g=S.cfg||{},pc=+g['ratio_'+bf]||0,ph=+g['hayr_'+bf]||0,pt=+g['strawr_'+bf]||0,n=live.length,pr=x=>n?e1(x/n):0;
  const SO=sf=='مباع',L=all.filter(s=>(sf=='الكل'||s.status==sf)&&(!q||String(s.num).includes(q))).sort((a,b)=>{if(SO&&SORT=='n'){const x=a.sold_date||'',y=b.sold_date||'';if(x!=y)return !x?1:!y?-1:y.localeCompare(x)}if(SORT!='n'){const x=lastW(a),y=lastW(b),p=x?+x.v:null,r=y?+y.v:null;if(p==null&&r!=null)return 1;if(r==null&&p!=null)return -1;if(p!=null&&p!=r)return SORT=='d'?r-p:p-r}return String(a.num).localeCompare(String(b.num),undefined,{numeric:true})}),dates=[...new Set(L.flatMap(s=>Object.keys(s.w||{})))].sort();
  const box=(k,v,c='')=>`<div class="card"><div class="k">${k}</div><div class="v ${c}">${v}</div></div>`;
- return h+`<div class="chips">${barns.map(c=>`<button class="chip ${c==bf?'on':''}" data-bf="${c}">عنبر ${c}</button>`).join('')}<button class="chip" data-nb="1">＋ عنبر</button>${bf!='1'&&bf!='-'?`<button class="chip" data-db="1" style="color:var(--red)">🗑 حذف عنبر ${bf}</button>`:''}</div>
+ return h+`<div class="chips">${barns.map(c=>`<button class="chip ${c==bf?'on':''}" data-bf="${c}">عنبر ${c}</button>`).join('')}<button class="chip" data-nb="1">＋ عنبر</button>${bf!='1'&&bf!='-'?`<button class="chip" data-liqb="1" style="color:var(--red)">🧹 تصفية وحذف عنبر ${bf}</button>`:''}</div>
  <div class="g2">${box('عدد الخرفان',n)}${box('إجمالي اللحم (كجم)',f(tot))}${box('المتوسط (كجم)',ws.length?e1(tot/ws.length):0)}${box('أعلى / أقل وزن',ws.length?Math.max(...ws)+' / '+Math.min(...ws):'—')}</div>
  <div class="card"><div class="n">حاسبة العلف</div><div class="lbl">هياكلوا كام % من وزن القطيع في اليوم؟</div>
  <div class="g2" style="margin-top:10px"><div><div class="lbl">علف %</div><input type="number" step="0.1" data-cfg="ratio_${bf}" value="${pc||''}"></div><div><div class="lbl">دريس %</div><input type="number" step="0.1" data-cfg="hayr_${bf}" value="${ph||''}"></div><div><div class="lbl">تبن %</div><input type="number" step="0.1" data-cfg="strawr_${bf}" value="${pt||''}"></div></div>
@@ -175,7 +175,7 @@ const batchRec=s=>{if(s.batch){const b=S.batch.find(x=>x.note==s.batch);if(b)ret
 const stdG=s=>bgain(batchRec(s));
 const batchOf=s=>{if(s.batch)return s.batch;const b=S.batch.find(x=>inB(x,s.num));return b?(b.note||'دفعة'):'—'};
 let vbf='all';
-const barnList=()=>[...new Set(['1',...S.sheep.map(s=>String(s.barn||'')).filter(Boolean),...(S.cfg.barns||[]).map(String)])].sort((x,y)=>x-y);
+const barnList=()=>[...new Set(['1',...S.sheep.filter(s=>!s.arch).map(s=>String(s.barn||'')).filter(Boolean),...(S.cfg.barns||[]).map(String)])].sort((x,y)=>x-y);
 const vBs=v=>{if(Array.isArray(v.barns))return v.barns.length?v.barns.map(String):['all'];const b=String(v.barn||'').replace(/^عنبر\s*/,'');return !b||b=='كل العنابر'?['all']:[b]},vAll=v=>vBs(v)[0]=='all',vHas=(v,b)=>vBs(v).includes(String(b));
 const vFor=b=>b=='all'?S.vet:S.vet.filter(v=>vAll(v)||vHas(v,b));
 function vApplies(v,s,re){const c=String(v.scope||'').trim();if(re.test(c))return true;if(!c||/ككل|كله/.test(c))return vAll(v)||vHas(v,s.barn||'');return false}
@@ -185,7 +185,7 @@ function care(){if(sub.care=='meds')return meds();if(vbf!='all'&&!barnList().inc
  rw=v=>{const x=[dt(v.date)];if(!vAll(v)&&vBs(v).length>1)x.push('عنابر '+vBs(v).join(' و '));if(v.scope&&!/^العنبر ككل$/.test(String(v.scope).trim()))x.push(esc(v.scope));if(v.recheck)x.push('إعادة '+dt(v.recheck)+(v.rdone?' ✔️':''));if(+v.wdd)x.push('سحب '+v.wdd+' يوم');return `<div data-edit="vet:${v.id}">${row('💉',v.note,x.join(' · '),'')}</div>`},
  grp=(t,k,show)=>{const L=S.vet.filter(v=>k=='all'?vAll(v):vHas(v,k)).sort((a,b)=>String(b.date).localeCompare(String(a.date)));if(!L.length&&!show)return '';return `<div class="card"><div class="n">${t} · ${L.length}</div>${L.map(rw).join('')||'<div class="empty">مفيش تعاملات</div>'}</div>`},
  g=[grp('🏠 كل العنابر','all',false),...bs.filter(b=>vbf=='all'||vbf==b).map(b=>grp('🛖 عنبر '+b,b,vbf!='all'))].join('');
- return seg('care',[['log','💉 التعاملات'],['meds','💊 الأدوية']])+`<div class="lbl">اختار العنبر (الفترات والمواعيد والسجل بتتغير حسب اختيارك)</div>${chips}${careCard()}<h2>سجل التعاملات</h2>${g||'<div class="card"><div class="empty">لا توجد تعاملات – دوس ＋ تعامل بيطري</div></div>'}`}
+ return seg('care',[['log','💉 التعاملات'],['meds','💊 الأدوية']])+`<div class="lbl">اختار العنبر (الفترات والمواعيد والسجل بتتغير حسب اختيارك)</div>${chips}${vbf!='all'?`<div class="chips"><button class="chip" data-liqv="1" style="color:var(--red)">🧹 تصفية تعاملات عنبر ${vbf}</button></div>`:''}${careCard()}<h2>سجل التعاملات</h2>${g||'<div class="card"><div class="empty">لا توجد تعاملات – دوس ＋ تعامل بيطري</div></div>'}${vetArch()}`}
 const MS=[['ewe','الأمهات'],['birth','المواليد'],['scan','السونار'],['mvet','بيطري'],['mtx','المصاريف']];
 function mom(){const h=seg('mom',MS),box=(k,v,c='')=>`<div class="card"><div class="k">${k}</div><div class="v ${c}">${v}</div></div>`,sm=k=>S.mbirth.reduce((a,b)=>a+(+b[k]||0),0);
  const live=sm('count'),M=sm('males'),F=sm('females'),unk=Math.max(0,live-M-F),dm=sm('deadm'),df=sm('deadf'),du=sm('dead'),dead=dm+df+du,aM=Math.max(0,M-dm),aF=Math.max(0,F-df),aT=Math.max(0,live-dm-df);
@@ -254,7 +254,7 @@ function sheet(col,id,pre={}){const d=id?{wd:today(),...S[col].find(x=>x.id==id)
 const loaded={},MT={};
 let DEMO=false,started=false;
 function start(d){if(started)return;started=true;db=d;$('#exportBtn').hidden=false;
- ['tx','hd','sheep','vet','batch','mom','mbirth','mscan','mtx','mvet','meds','feedmix','wk','wklog'].forEach(c=>db.collection(c).onSnapshot({includeMetadataChanges:true},s=>{MT[c]={c:s.metadata.fromCache,p:s.metadata.hasPendingWrites};if(!s.metadata.fromCache)loaded[c]=1;if(!S._i)S._i={};if(!S._i[c]||s.docChanges().length){S._i[c]=1;S[c]=s.docs.map(d=>({id:d.id,...d.data()}));render()}netBanner()},e=>{toast('مفيش صلاحية: '+e.code);if(e.code=='permission-denied'&&window.__deny)window.__deny()}));
+ ['tx','hd','sheep','vet','batch','mom','mbirth','mscan','mtx','mvet','meds','feedmix','wk','wklog'].forEach(c=>db.collection(c).onSnapshot({includeMetadataChanges:true},s=>{MT[c]={c:s.metadata.fromCache,p:s.metadata.hasPendingWrites};if(!s.metadata.fromCache)loaded[c]=1;if(!S._i)S._i={};if(!S._i[c]||s.docChanges().length){S._i[c]=1;S[c]=s.docs.map(d=>({id:d.id,...d.data()}));if(c=='vet'){S.vetq=S[c].filter(v=>v.liq);S[c]=S[c].filter(v=>!v.liq)}render()}netBanner()},e=>{toast('مفيش صلاحية: '+e.code);if(e.code=='permission-denied'&&window.__deny)window.__deny()}));
  db.doc('cfg/main').onSnapshot(s=>{S.cfg=s.exists?s.data():{};if(!document.activeElement||document.activeElement.tagName!='INPUT')render()},()=>{});render()}
 function makeDemoDB(){
  let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647,r5=x=>Math.round(x*2)/2;
@@ -607,14 +607,14 @@ return H+`<div class="g2">${box('عدد المباع',A.length)}${box('متوس�
 function soldCard(s){const i=sinfo(s),sv=+s.ccost>0;return `<div class="card" style="margin:0"><div class="n">💰 حساب البيع</div>${row('🏷️','تكلفة الراس'+(sv?' (محفوظة وقت البيع)':' (تقديرية)'),sv?'':'على تكلفة الراس الحالية – غيّرها من تعديل الخروف',i.cost?f(i.cost)+' ج':'—')}${row('💵','سعر البيع',i.kg&&i.w?f(i.kg)+' ج للكيلو × '+e1(i.w.l)+' كجم':(i.kg?'مفيش وزن مسجل':''),i.p?f(i.p)+' ج':'—')}${row('📈','المكسب','',i.prof!=null?(i.prof>=0?'+':'−')+f(Math.abs(i.prof))+' ج':'—',i.prof!=null&&i.prof<0?'r':'gr')}</div>`}
 window.soldCard=soldCard; // fix: openSheep (outer scope) needs soldCard for sold/archived sheep
 let AB='all';
-function archView(){const h=seg('herd',[['sheep','الخرفان'],['move','الحركة'],['batch','الدفعات']]),all=S.sheep.filter(s=>s.arch),sold=S.sheep.filter(s=>s.status=='مباع'),
+function archView(){const h=seg('herd',[['sheep','الخرفان'],['move','الحركة'],['batch','الدفعات']]),all=S.sheep.filter(s=>s.arch&&!s.liq),liqL=S.sheep.filter(s=>s.liq).sort((a,b)=>String(b.liq_date||'').localeCompare(String(a.liq_date||''))),sold=S.sheep.filter(s=>s.status=='مباع'),
  bs=[...new Set(all.map(s=>String(s.barn||'-')))].sort((a,b)=>a-b);if(AB!='all'&&!bs.includes(AB))AB='all';
  const L=all.filter(s=>AB=='all'||String(s.barn||'-')==AB).sort((a,b)=>String(b.sold_date||'').localeCompare(String(a.sold_date||''))),pend=sold.filter(s=>!s.arch).length;
  return h+analysisCard(sold)+`<h2>🗄️ الأرشيف · ${all.length}</h2><div class="card mut">${pend?pend+' خروف مباع لسه في العنابر. ':''}علّم على المباعين من تبويب «مباع» جوه العنبر وادوس 🗄️ أرشفة. اللي في الأرشيف بيفضل محسوب في الإحصائيات وبيحتفظ بكل بياناته ورقم عنبره. علّم هنا وادوس ↩️ لو عايز ترجّعه.</div>
  <div class="chips"><button class="chip ${AB=='all'?'on':''}" data-z="ab:all">الكل</button>${bs.map(b=>`<button class="chip ${AB==b?'on':''}" data-z="ab:${b}">عنبر ${b}</button>`).join('')}</div>
- <div class="card" style="padding:8px 0"><div class="tbl"><table class="gt"><tr><th>الرقم</th><th>العنبر</th><th>الدفعة</th><th>تاريخ البيع</th><th>المشتري</th><th>سعر البيع</th><th>آخر وزن</th><th>جم/يوم</th><th>المكسب</th></tr>${L.map(s=>{const i=sinfo(s);return `<tr data-edit="sheep:${s.id}"><td><b>${esc(s.num)}</b></td><td>${esc(s.barn||'—')}</td><td>${esc(batchOf(s))}</td><td>${s.sold_date?dt(s.sold_date):'—'}</td><td>${esc(s.buyer||'—')}</td><td>${i.p?f(i.p):'—'}${i.kg?'<div class="mut" style="font-size:11px">'+f(i.kg)+' ج/كجم</div>':''}</td><td>${i.w?i.w.l:'—'}</td><td>${i.g!=null?f(i.g*1000):'—'}</td><td style="font-weight:700;color:${i.prof==null?'inherit':i.prof>=0?'var(--grn)':'var(--red)'}">${i.prof!=null?(i.prof>=0?'+':'−')+f(Math.abs(i.prof)):'—'}</td></tr>`}).join('')||'<tr><td colspan="9" class="empty">الأرشيف فاضي</td></tr>'}</table></div></div>`}
+ <div class="card" style="padding:8px 0"><div class="tbl"><table class="gt"><tr><th>الرقم</th><th>العنبر</th><th>الدفعة</th><th>تاريخ البيع</th><th>المشتري</th><th>سعر البيع</th><th>آخر وزن</th><th>جم/يوم</th><th>المكسب</th></tr>${L.map(s=>{const i=sinfo(s);return `<tr data-edit="sheep:${s.id}"><td><b>${esc(s.num)}</b></td><td>${esc(s.barn||'—')}</td><td>${esc(batchOf(s))}</td><td>${s.sold_date?dt(s.sold_date):'—'}</td><td>${esc(s.buyer||'—')}</td><td>${i.p?f(i.p):'—'}${i.kg?'<div class="mut" style="font-size:11px">'+f(i.kg)+' ج/كجم</div>':''}</td><td>${i.w?i.w.l:'—'}</td><td>${i.g!=null?f(i.g*1000):'—'}</td><td style="font-weight:700;color:${i.prof==null?'inherit':i.prof>=0?'var(--grn)':'var(--red)'}">${i.prof!=null?(i.prof>=0?'+':'−')+f(Math.abs(i.prof)):'—'}</td></tr>`}).join('')||'<tr><td colspan="9" class="empty">الأرشيف فاضي</td></tr>'}</table></div></div>${liqL.length?`<h2>🧹 سجلات العنابر المصفّاة · ${liqL.length}</h2><div class="card mut">خرفان نافقة من عنابر اتصفّت – محفوظ بس الرقم والتاريخ والحالة من غير تكلفة.</div><div class="card" style="padding:8px 0"><div class="tbl"><table class="gt"><tr><th>الرقم</th><th>العنبر</th><th>الحالة</th><th>التاريخ</th></tr>${liqL.map(s=>`<tr><td><b>${esc(s.num)}</b></td><td>${esc(s.lbarn||'—')}</td><td class="r">${esc(s.status||'نافق')}</td><td>${s.liq_date?dt(s.liq_date):'—'}</td></tr>`).join('')}</table></div></div>`:''}`}
 const sg=seg;seg=(k,a)=>sg(k,k=='herd'&&!a.some(x=>x[0]=='arch')?[...a,['arch','🗄️ الأرشيف']]:a);
-const h0=herd;herd=()=>{if(sub.herd=='arch')return archView();const keep=S.sheep;S.sheep=keep.filter(s=>!s.arch);try{return h0()}finally{S.sheep=keep}};
+const h0=herd;herd=()=>{if(sub.herd=='arch')return archView();if(sub.herd=='batch')return batchView();const keep=S.sheep;S.sheep=keep.filter(s=>!s.arch);try{return h0()}finally{S.sheep=keep}};
 $q('#selbar [data-q="bulk:clear"]').insertAdjacentHTML('beforebegin','<button class="chip on" data-q="bulk:arch">🗄️ أرشفة</button><button class="chip" data-q="bulk:unarch">↩️ من الأرشيف</button><button class="chip on" data-q="bulk:live">🐑 رجّعهم موجودين</button>');
 function doLive(){const L=[...SEL].map(id=>S.sheep.find(x=>x.id==id)).filter(Boolean);if(!L.length||!db)return;if(!confirm(L.length+' خروف هيرجعوا «موجود»؟'))return;chunk(L,(b,s)=>{const r=strip(s);r.status='موجود';['arch','arch_date','sold_date','buyer','sprice','ccost'].forEach(k=>delete r[k]);b.set(db.collection('sheep').doc(s.id),r)});SEL.clear();toast('رجعوا موجودين '+L.length+' خروف ✅');render()}
 function doArch(un){const L=[...SEL].map(id=>S.sheep.find(x=>x.id==id)).filter(Boolean);if(!L.length||!db)return;
@@ -722,6 +722,50 @@ const r1=render;render=()=>{r1();try{accordionize()}catch(e){console.error(e)}};
 })();
 render();
 })();
+</script>
+<script>
+// ===== دفعات: حسابات البيع من الأرشيف + تصفية العنبر + تصفية بيطري العنبر =====
+function batchView(){
+ const h=seg('herd',[['sheep','الخرفان'],['move','الحركة'],['batch','الدفعات']]),
+ bx=(k,v,c='')=>`<div class="card"><div class="k">${k}</div><div class="v ${c}">${v}</div></div>`,
+ nb=x=>+x.count||bn(x),tp=S.batch.reduce((a,b)=>a+(+b.price||0),0),th=S.batch.reduce((a,b)=>a+(+b.price?nb(b):0),0),
+ allSold=S.sheep.filter(s=>s.status=='مباع').map(sinfo),rev=allSold.reduce((a,i)=>a+(i.p||0),0),prof=allSold.reduce((a,i)=>a+(i.prof!=null?i.prof:0),0);
+ const groups=L=>{const m={};L.forEach(s=>{const k=(s.sold_date||'')+'|'+(s.buyer||'');(m[k]=m[k]||{d:s.sold_date||'',by:s.buyer||'',a:[]}).a.push(s)});
+  return Object.values(m).sort((x,y)=>y.d.localeCompare(x.d)).map(g=>{
+   const I=g.a.map(sinfo),W=I.filter(i=>i.w),pr=I.filter(i=>i.p),rv=pr.reduce((a,i)=>a+i.p,0),kgP=pr.reduce((a,i)=>a+i.w.l,0),aw=W.length?W.reduce((a,i)=>a+i.w.l,0)/W.length:0,
+   cost=I.filter(i=>i.prof!=null).reduce((a,i)=>a+i.cost,0),pf=I.filter(i=>i.prof!=null).reduce((a,i)=>a+i.prof,0),has=I.some(i=>i.prof!=null),ms=I.length-pr.length,
+   nums=g.a.map(s=>s.num).slice(0,12).map(esc).join('، ')+(g.a.length>12?'…':'');
+   return row('💰','دفعة بيع'+(g.d?' '+dt(g.d):'')+(g.by?' · '+g.by:''),g.a.length+' خروف'+(aw?' · متوسط الوزن النهائي '+e1(aw)+' كجم':'')+(kgP?' · '+f(rv/kgP)+' ج/كجم':'')+(rv?' · إيراد '+f(rv)+' ج':'')+(cost?' · تكلفة '+f(cost)+' ج':'')+(ms?' · ناقص سعر/وزن '+ms:'')+' · أرقام: '+nums,has?(pf>=0?'+':'−')+f(Math.abs(pf)):'—',has?(pf>=0?'gr':'r'):'')}).join('')};
+ const card=(b)=>{const all=S.sheep.filter(x=>batchRec(x)===b),live=all.filter(x=>x.status=='موجود'),sd=all.filter(x=>x.status=='مباع'),dd=all.filter(x=>x.status=='نافق'),rs=live.map(rate).filter(x=>x!=null),act=rs.length?rs.reduce((a,c)=>a+c,0)/rs.length:null,bg=bgain(b);
+  return `<div class="card"><div data-edit="batch:${b.id}">${row('📦',b.note,`${Array.isArray(b.nums)&&b.nums.length?'الأرقام: '+b.nums.slice(0,15).join('، ')+(b.nums.length>15?'…':''):'من '+b.from_+' إلى '+b.to} · ${nb(b)} راس · ${dt(b.date)}${+b.price?' · الراس '+f(b.price/nb(b)):''}${b.health?' · '+esc(b.health):''}${b.breed?' · '+esc(b.breed)+' · متوقع '+f(bg*1000)+' جم/يوم'+(act!=null?' · الفعلي '+f(act*1000)+' جم/يوم'+(act<bg*0.8?' ⚠️ أقل من المتوقع':''):''):''}`,+b.price?f(b.price)+' ج':'—',+b.price?'r':'')}</div><div class="mut" style="margin:4px 0">🐑 موجود ${live.length} · 💰 مباع ${sd.length} · 💀 نافق ${dd.length}</div>${groups(sd)}</div>`};
+ const orph=S.sheep.filter(x=>x.status=='مباع'&&!batchRec(x));
+ return h+`<div class="g2">${bx('عدد الدفعات',S.batch.length)}${bx('إجمالي الشراء',f(tp),'r')}${bx('رؤوس مسعّرة',th)}${bx('متوسط سعر الراس',th?f(tp/th):'—')}${bx('إيراد المباع',f(rev),'gr')}${bx('مكسب المباع',(prof>=0?'+':'−')+f(Math.abs(prof)),prof>=0?'gr':'r')}</div>${S.batch.map(card).join('')||'<div class="card"><div class="empty">لا توجد دفعات</div></div>'}${orph.length?`<div class="card"><div class="n">🐑 مباع من غير دفعة</div>${groups(orph)}</div>`:''}`}
+
+const _qc=(A,fn)=>{for(let i=0;i<A.length;i+=400){const b=db.batch();A.slice(i,i+400).forEach(x=>fn(b,x));b.commit().catch(e=>toast('معرفتش أحفظ: '+(e.code||e.message)))}},_st=o=>{const{id,...r}=o;return r};
+async function liqBarn(){
+ if(!db)return;const b=bf,all=S.sheep.filter(s=>String(s.barn)==b),live=all.filter(s=>s.status=='موجود');
+ if(live.length)return toast('عنبر '+b+' فيه '+live.length+' خروف موجود – انقلهم لعنبر تاني الأول');
+ const sold=all.filter(s=>s.status=='مباع'&&!s.arch),dead=all.filter(s=>s.status!='مباع'),nv=S.vet.filter(v=>vHas(v,b)&&!vAll(v)).length;
+ if(!confirm('تصفية عنبر '+b+' وحذفه؟\n• '+sold.length+' مباع هيتأرشفوا بكل بياناتهم (سعر/وزن/تكلفة)\n• '+dead.length+' نافق هيتحولوا لرقم وتاريخ وحالة بس من غير تكلفة (آخر الأرشيف)'+(nv?'\n• تعاملات البيطري ('+nv+') مش هتتمس – صفّيها من تبويب البيطري':'')))return;
+ const d=today(),lw=s=>Object.keys(s.w||{}).sort().pop()||d;
+ _qc([...sold,...dead],(bt,s)=>{const ref=db.collection('sheep').doc(s.id);
+  if(s.status=='مباع'){const r=_st(s);r.arch=true;r.arch_date=r.arch_date||d;bt.set(ref,r)}
+  else bt.set(ref,{num:s.num,status:'نافق',arch:true,liq:true,liq_date:s.dead_date||lw(s),lbarn:s.barn||b,...(s.batch?{batch:s.batch}:{})})});
+ try{await db.doc('cfg/main').set({...S.cfg,barns:(S.cfg.barns||[]).filter(x=>String(x)!=b)})}catch(_){toast('مش مسموح')}
+ bf='1';toast('اتصفّى عنبر '+b+' ✅');render()}
+function liqVet(){
+ if(!db||vbf=='all')return;const b=vbf,only=S.vet.filter(v=>!vAll(v)&&vBs(v).length==1&&vHas(v,b)),multi=S.vet.filter(v=>!vAll(v)&&vBs(v).length>1&&vHas(v,b));
+ if(!only.length&&!multi.length)return toast('مفيش تعاملات خاصة بعنبر '+b);
+ if(!confirm('تصفية بيطري عنبر '+b+'؟\n• '+only.length+' تعامل هيتنقل للأرشيف (آخر صفحة البيطري)\n• '+multi.length+' تعامل مشترك مع عنابر تانية هيتشال منه العنبر ده بس\n• تعاملات «كل العنابر» مش هتتمس'))return;
+ const d=today();_qc([...only,...multi],(bt,v)=>{const ref=db.collection('vet').doc(v.id),r=_st(v);
+  if(vBs(v).length==1)bt.set(ref,{...r,liq:true,liq_date:d,lbarn:b});else bt.set(ref,{...r,barns:vBs(v).filter(x=>x!=b)})});
+ toast('اتصفّى بيطري عنبر '+b+' ✅')}
+function unliqVet(){
+ if(!db||!(S.vetq||[]).length)return;if(!confirm('رجّع كل التعاملات المصفّاة لسجل البيطري؟'))return;
+ _qc(S.vetq,(bt,v)=>{const r=_st(v);delete r.liq;delete r.liq_date;if(r.lbarn){r.barns=[String(r.lbarn)];delete r.lbarn}bt.set(db.collection('vet').doc(v.id),r)})}
+function vetArch(){const A=[...(S.vetq||[])].sort((a,b)=>String(b.liq_date||b.date||'').localeCompare(String(a.liq_date||a.date||'')));if(!A.length)return'';
+ return `<h2>🗄️ أرشيف تعاملات العنابر المصفّاة · ${A.length}</h2><div class="card">${A.map(v=>row('💉',v.note,'عنبر '+esc(v.lbarn||'—')+' · '+dt(v.date)+(v.liq_date?' · اتصفّى '+dt(v.liq_date):''),'')).join('')}<button class="chip" data-unliqv="1" style="margin-top:8px">↩️ رجّع الكل</button></div>`}
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.liqb)liqBarn();if(t.dataset.liqv)liqVet();if(t.dataset.unliqv)unliqVet()});
 </script>
 <script>if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body></html>
