@@ -578,7 +578,7 @@ const m0=meds;meds=()=>{const h=m0(),g=S.cfg||{},d=g.inv_date,hist=(g.inv_hist||
  return h.replace(/^(<div class="seg">.*?<\/div>)/s,'$1'+c)};
 // ---------- 2) الأرشيف + التحليل
 const wl=s=>{const k=Object.keys(s.w||{}).sort();return k.length?{fk:k[0],lk:k[k.length-1],f:+s.w[k[0]],l:+s.w[k[k.length-1]],n:k.length}:null};
-function sinfo(s){const w=wl(s),kg0=+s.sprice||0,p=w&&kg0?kg0*w.l:0,b=batchRec(s),hc=(()=>{const c=cur(),n=sum('مصروف')+sum('نافق')-sum('ايراد');return c>0&&n>0?n/c:0})(),cost=+s.ccost>0?+s.ccost:((hc>0?hc:(b&&+b.price>0?b.price/((+b.count)||bn(b)||1):0))+(+s.open||0));let g=null;if(w&&w.n>1){const d=df(w.fk,w.lk);if(d>0)g=(w.l-w.f)/d}
+function sinfo(s){const w=wl(s),kg0=+s.sprice||0,p=w&&kg0?kg0*w.l:0,b=batchRec(s),hc=(()=>{const c=cur(),n=sum('مصروف')+sum('نافق')-sum('ايراد')-S.tx.filter(x=>x.carry).reduce((a,x)=>a+(+x.amount||0),0);return c>0&&n>0?n/c:0})(),cost=+s.ccost>0?+s.ccost:((hc>0?hc:(b&&+b.price>0?b.price/((+b.count)||bn(b)||1):0))+(+s.open||0));let g=null;if(w&&w.n>1){const d=df(w.fk,w.lk);if(d>0)g=(w.l-w.f)/d}
  return{s,w,p,cost,g,kg:kg0,prof:p&&cost?p-cost:null,days:s.sold_date&&w?df(w.fk,s.sold_date):null}}
 window.sinfo=sinfo;
 function analysisCard(list){const H='<h2>📊 تحليل المبيعات</h2>';
@@ -780,28 +780,33 @@ window.cycSplit=cycSplit;cycSplit();
 async function _qa(A,fn){for(let i=0;i<A.length;i+=400){const b=db.batch();A.slice(i,i+400).forEach(x=>fn(b,x));await b.commit()}}
 function closeCyc(){
  if(!db)return;const N=CYC(),live=S.sheep.filter(s=>s.status=='موجود');
- if(live.length>440)return toast('العدد كبير – قلّل الخرفان الموجودة الأول');
+ 
  const kg=+(S.cfg&&S.cfg.kgprice)||0,tot=a=>a.reduce((p,c)=>p+c,0),
   I=live.map(s=>({s,a:Math.round(sinfo(s).cost||0)})),
   o1=I.map(x=>x.a),o2=I.map(x=>{const w=sinfo(x.s).w;return kg&&w&&w.l?Math.round(kg*w.l):x.a}),
   opts=[['act','بتكلفتهم الفعلية لحد دلوقتي (شراء + علف)',o1],['mkt','بسعر السوق النهاردة'+(kg?' ('+f(kg)+' ج/كجم × آخر وزن)':' – سعر الكيلو مش متحدد في الإعدادات فهتتحسب بالتكلفة الفعلية'),o2],['zero','تكلفة صفر – الدورة القديمة هي اللي شالتهم',o1.map(()=>0)]];
  const m=document.createElement('div');m.className='sheet';
- m.innerHTML='<form onsubmit="return false"><div class="n">🔒 إقفال الدورة '+N+'</div><div class="mut">الدورة هتتجمّد بكل أرقامها وتفضل محفوظة، و'+live.length+' خروف بيكملوا في دورة '+(N+1)+'. اختار يبدأوا بأي تكلفة:</div>'+opts.map(o=>'<button type="button" class="ghost" data-co="'+o[0]+'" style="text-align:right">'+o[1]+'<div class="mut">إجمالي '+f(tot(o[2]))+' ج'+(live.length?' · متوسط الراس '+f(tot(o[2])/live.length):'')+'</div></button>').join('')+'<button type="button" class="ghost" data-co="x">إلغاء</button></form>';
+ m.innerHTML='<form onsubmit="return false"><div class="n">🔒 إقفال الدورة '+N+'</div><div class="lbl">اسم الدورة (اختياري)</div><input id="cyn" value="'+esc(((S.cfg.cycnames||{})[N])||'')+'" placeholder="مثال: دورة الصيف">'+(window.cycReview?cycReview(N):'')+'<div class="mut">الدورة هتتجمّد بكل أرقامها وتفضل محفوظة، و'+live.length+' خروف بيكملوا في دورة '+(N+1)+'. اختار يبدأوا بأي تكلفة (إجمالي التكلفة بيتسجل لوحده كمصروف «ترحيل» في الدورة الجديدة):</div>'+opts.map(o=>'<button type="button" class="ghost" data-co="'+o[0]+'" style="text-align:right">'+o[1]+'<div class="mut">إجمالي '+f(tot(o[2]))+' ج'+(live.length?' · متوسط الراس '+f(tot(o[2])/live.length):'')+'</div></button>').join('')+'<button type="button" class="ghost" data-co="x">إلغاء</button></form>';
  document.body.append(m);
- m.addEventListener('click',e=>{const b=e.target.closest('[data-co]');if(e.target===m||(b&&b.dataset.co=='x'))return m.remove();if(!b)return;const o=opts.find(x=>x[0]==b.dataset.co);m.remove();doClose(N,live,o)})}
+ m.addEventListener('click',e=>{const b=e.target.closest('[data-co]');if(e.target===m||(b&&b.dataset.co=='x'))return m.remove();if(!b)return;const o=opts.find(x=>x[0]==b.dataset.co);window.__cyn=((m.querySelector('#cyn')||{}).value||'').trim();m.remove();doClose(N,live,o)})}
 async function doClose(N,live,o){
  const M=N+1,d=today(),note='متبقي من دورة '+N,lids=new Set(live.map(s=>s.id)),soldI=S.sheep.filter(s=>s.status=='مباع').map(sinfo);
  if(!confirm('تقفل الدورة '+N+' وتبدأ دورة '+M+'؟\n• '+live.length+' خروف بيكملوا بتكلفة: '+o[1]+'\n• باقي الدورة (مصاريف/حركة/دفعات/مباع/نافق) بيتحفظ كله'))return;
- const snap={n:N,closed:d,undo:Object.fromEntries(live.map(s=>[s.id,{o:s.open??null,b:s.batch??null,c:s.ccost??null}])),opt:o[0],left:live.length,open:o[2].reduce((p,c)=>p+c,0),buy:S.batch.reduce((a,b)=>a+(+b.price||0),0),sold:soldI.length,dead:S.sheep.filter(s=>s.status=='نافق'&&!s.liq).length,rev:soldI.reduce((a,i)=>a+(i.p||0),0),prof:soldI.reduce((a,i)=>a+(i.prof!=null?i.prof:0),0),exp:sum('مصروف'),dl:sum('نافق'),inc:sum('ايراد')};try{snap.rep=cycBuild(N);snap.rep.closed=true}catch(e){console.error(e)}if(JSON.stringify([...(S.cfg.cycles||[]),snap]).length>850000){delete snap.rep;toast('التقرير المجمّد كبير – اتحفظ الملخص بس')}
+ try{dl('نسخة-قبل-إقفال-دورة-'+N+'-'+today()+'.json',JSON.stringify(S,null,1),'application/json')}catch(e){}
+ const snap={n:N,closed:d,undo:Object.fromEntries(live.map(s=>[s.id,{o:s.open??null,b:s.batch??null,c:s.ccost??null}])),opt:o[0],left:live.length,open:o[2].reduce((p,c)=>p+c,0),buy:S.batch.reduce((a,b)=>a+(+b.price||0),0),sold:soldI.length,dead:S.sheep.filter(s=>s.status=='نافق'&&!s.liq).length,rev:soldI.reduce((a,i)=>a+(i.p||0),0),prof:soldI.reduce((a,i)=>a+(i.prof!=null?i.prof:0),0),exp:sum('مصروف'),dl:sum('نافق'),inc:sum('ايراد')};try{snap.rep=cycBuild(N);snap.rep.closed=true;if(window.__cyn)snap.rep.name=window.__cyn}catch(e){console.error(e)}if(JSON.stringify([...(S.cfg.cycles||[]),snap]).length>850000){delete snap.rep;toast('التقرير المجمّد كبير – اتحفظ الملخص بس')}
  try{
   const old=S.sheep.filter(s=>!s.liq&&!lids.has(s.id)),tag=c=>(b,x)=>b.set(db.collection(c).doc(x.id),{..._st(x),cyc:N});
   await _qa(S.tx,tag('tx'));await _qa(S.hd,tag('hd'));await _qa(S.batch,tag('batch'));
   await _qa(old,(b,s)=>{const r={..._st(s),cyc:N},bo=batchOf(s);if(bo!='—')r.batch=bo;if(!(+r.ccost>0)){const c=Math.round(sinfo(s).cost||0);if(c>0)r.ccost=c}b.set(db.collection('sheep').doc(s.id),r)});
   const b=db.batch();
-  b.set(db.collection('batch').doc(),{note,nums:live.map(s=>s.num),count:live.length,date:d,price:0,cyc:M});
+  const cb=[],gr={};live.forEach(s=>{const k=s.batch||(batchOf(s)!='—'?batchOf(s):'');(gr[k]=gr[k]||[]).push(s)});
+  Object.entries(gr).forEach(([k,A])=>{const ref=db.collection('batch').doc(),b0=k&&S.batch.find(x=>x.note==k),{id:_i,from_:_f,to:_t,...r0}=b0||{};cb.push(ref.id);
+   b.set(ref,k&&b0?{...r0,note:k,nums:A.map(s=>s.num),count:A.length,price:0,cyc:M}:{note:k||note,nums:A.map(s=>s.num),count:A.length,date:d,price:0,cyc:M})});snap.cb=cb;
   if(live.length)b.set(db.collection('hd').doc(),{type:'start',count:live.length,date:d,note,cyc:M});
-  live.forEach((s,i)=>{const r={..._st(s),batch:note,open:o[2][i]||0,cyc:M};delete r.ccost;b.set(db.collection('sheep').doc(s.id),r)});
-  b.set(db.doc('cfg/main'),{...S.cfg,cycle:M,cycles:[...(S.cfg.cycles||[]).map(c=>{const{undo,...r}=c;return r}),snap]});
+  const T=Math.round(o[2].reduce((p,c)=>p+c,0));if(T>0){const tr=db.collection('tx').doc();b.set(tr,{type:'مصروف',amount:T,date:d,note:'ترحيل '+live.length+' خروف من '+(window.__cyn||'دورة '+N),cyc:M,carry:true});snap.ctx=tr.id}
+  const LW=(bb,s,i)=>{const r={..._st(s),batch:s.batch||(batchOf(s)!='—'?batchOf(s):note),open:o[2][i]||0,cyc:M};delete r.ccost;bb.set(db.collection('sheep').doc(s.id),r)};
+  if(live.length>380)await _qa(live.map((s,i)=>({s,i})),(bb,x)=>LW(bb,x.s,x.i));else live.forEach((s,i)=>LW(b,s,i));
+  b.set(db.doc('cfg/main'),{...S.cfg,cycle:M,cycnames:{...(S.cfg.cycnames||{}),...(window.__cyn?{[N]:window.__cyn}:{})},cycles:[...(S.cfg.cycles||[]).map(c=>{const{undo,...r}=c;return r}),snap]});
   await b.commit();toast('اتقفلت دورة '+N+' ✅ وبدأت دورة '+M)
  }catch(e){toast('الإقفال وقف: '+(e.code||e.message))}}
 document.addEventListener('click',e=>{if(e.target.closest('[data-closecyc]'))closeCyc()});
@@ -895,7 +900,8 @@ document.addEventListener('click',e=>{
 // ===== تبويب الدورات + التقرير الختامي (بيتجمّد وقت الإقفال) =====
 (function(){
 let CY=null;
-const CN=()=>+(S.cfg&&S.cfg.cycle)||1,CL=()=>(S.cfg&&S.cfg.cycles)||[],
+const df=(a,b)=>Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/864e5),
+ CN=()=>+(S.cfg&&S.cfg.cycle)||1,CL=()=>(S.cfg&&S.cfg.cycles)||[],
  nm=n=>((S.cfg&&S.cfg.cycnames)||{})[n]||'دورة '+n,
  sg=x=>(x>=0?'+':'−')+f(Math.abs(x)),av=a=>a.length?a.reduce((p,c)=>p+c,0)/a.length:0,sm=a=>a.reduce((p,c)=>p+c,0),
  pct=(a,b)=>b?Math.round(a/b*100)+'%':'—',NA='غير متاح',n1=x=>x==null?NA:e1(x),n0=x=>x==null?NA:f(x),
@@ -909,7 +915,7 @@ function data(n){
   st=prev?prev.closed:(dts[0]||today()),en=snap?snap.closed:today();
  return{n,cur,tx,hd,ba,snap,st,en,sh:pick('sheep').filter(s=>!s.liq),vet:S.vet.filter(v=>v.date>=st&&v.date<=en)};
 }
-const expCat=x=>{const c=cat(x)[0];if(/نقل|توصيل|سواق|ونش/.test(x.note||''))return'نقل';return c=='أخرى'?'مصروفات غير مصنفة':c};
+const expCat=x=>{if(x.carry)return'رؤوس مرحّلة من دورة سابقة';const c=cat(x)[0];if(/نقل|توصيل|سواق|ونش/.test(x.note||''))return'نقل';return c=='أخرى'?'مصروفات غير مصنفة':c};
 
 // ---------- بناء بيانات التقرير (أرقام بس، بتتخزن كما هي) ----------
 function build(n){
@@ -967,7 +973,7 @@ function build(n){
   stat:[live.length?'بها رؤوس متبقية':'مكتملة'].concat(Q.length?['بيانات غير مكتملة']:[]),
   k:{heads:H.start+H.buy+H.born,start:H.start,buy:H.buy,born:H.born,sold:sold.length,dead:dead.length,live:live.length,n:P.length,cost:sm(P.map(p=>p.cost)),avgc:P.length?sm(P.map(p=>p.cost))/P.length:null,
    rev:rv,soldc:sm(sold.map(p=>p.cost)),res:res,cc:cc,roi:cc?res/cc*100:null,incomplete:sold.length-cp.length,livec:sm(live.map(p=>p.cost)),livea:live.length?sm(live.map(p=>p.cost))/live.length:null,deadc:sm(dead.map(p=>p.cost))},
-  H,W,exp:EX,expT:sm(EX.filter(o=>o.c!='شراء خرفان').map(o=>o.t)),buyT:(EX.find(o=>o.c=='شراء خرفان')||{t:0}).t,
+  H,W,exp:EX,expT:sm(EX.filter(o=>o.c!='شراء خرفان'&&o.c!='رؤوس مرحّلة من دورة سابقة').map(o=>o.t)),buyT:(EX.find(o=>o.c=='شراء خرفان')||{t:0}).t,
   mv:D.hd.slice().sort((a,b)=>String(a.date).localeCompare(String(b.date))).map(h=>[h.date||'',h.type,+h.count||0,[h.snum?'خروف '+h.snum:'',+h.sw?e1(+h.sw)+' كجم':'',+h.sp?f(+h.sp)+' ج':'',h.buyer||''].filter(Boolean).join(' · '),h.note||'']),
   sales:sRows,sT:{ops,heads:sold.length,kg:sm(sv.map(p=>p.lw)),pk:sm(sv.map(p=>p.val))&&sm(sv.map(p=>p.lw))?sm(sv.map(p=>p.val))/sm(sv.map(p=>p.lw)):null,ph:sv.length?rv/sv.length:null,
    lo:pk[0]?[pk[0].kg,pk[0].s.sold_date||'']:null,hi:pk.length?[pk[pk.length-1].kg,pk[pk.length-1].s.sold_date||'']:null},
@@ -1023,6 +1029,7 @@ function listView(){
 }
 window.cycTab=()=>{try{return CY?head(CY,getR(CY))+draw(getR(CY)):listView()}catch(e){return'<div class="card"><div class="empty">⚠️ خطأ في عرض الدورات: '+esc(e.message)+'</div></div>'}};
 window.cycBuild=build;
+window.cycReview=N=>{try{const Q=build(N).Q,sh=Q.slice(0,8);return'<div class="card" style="margin:8px 0;font-size:13px"><div class="n">🔍 مراجعة قبل الإقفال</div>'+(Q.length?sh.map(t=>'<div style="margin-top:6px">⚠️ '+esc(t)+'</div>').join('')+(Q.length>8?'<div class="mut" style="margin-top:6px">+ '+(Q.length-8)+' ملاحظة تانية في التقرير</div>':'')+'<div class="mut" style="margin-top:6px">تقدر تقفل برضه، أو اقفل النافذة وصلّح الأول.</div>':'<div style="margin-top:6px">✔️ مفيش ملاحظات على البيانات.</div>')+'</div>'}catch(e){return''}};
 
 function waMsg(R){const k=R.k,L='━━━━━━━━━━';
  return'📚 التقرير الختامي – '+R.name+'\n'+dt(R.st)+' ← '+(R.closed?dt(R.en):'النهاردة')+' ('+R.days+' يوم)\n'+L+'\nدخلوا: '+k.heads+' · مباع '+k.sold+' · نافق '+k.dead+' · متبقي '+k.live+'\nإجمالي التكلفة: '+n0(k.cost)+' ج\nإيراد البيع: '+n0(k.rev)+' ج\nنتيجة بيع المباع: '+(k.cc?sg(k.res)+' ج':NA)+'\nمخزون متبقي: '+n0(k.livec)+' ج\nمتوسط الزيادة اليومية: '+(R.W.dg==null?NA:f(R.W.dg)+' جم')+'\n'+L+'\n📦 الدفعات:\n'+R.batches.map(b=>'• '+b[0]+': '+(b[3]||'؟')+' راس'+(b[4]?' · '+f(b[4])+' ج':'')).join('\n');
@@ -1035,8 +1042,8 @@ async function reopen(N){
  if(!db)return;const M=CN(),sn=CL().find(c=>c.n==N);
  if(!sn||M!=N+1)return toast('تقدر تفتح آخر دورة مقفولة بس');
  const note='متبقي من دورة '+N,U=sn.undo||null,car=S.sheep.filter(s=>U?U[s.id]!==undefined:(s.batch==note&&s.cyc==M)),
-  bd=S.batch.filter(b=>b.cyc==M&&b.note==note&&!(+b.price)),hs=S.hd.filter(h=>h.type=='start'&&h.cyc==M&&h.note==note),
-  fresh=S.tx.length+(S.hd.length-hs.length)+(S.batch.length-bd.length)+(S.sheep.length-car.length);
+  bd=S.batch.filter(b=>(sn.cb&&sn.cb.includes(b.id))||(b.cyc==M&&b.note==note&&!(+b.price))),tx0=S.tx.filter(x=>x.carry&&x.cyc==M),hs=S.hd.filter(h=>h.type=='start'&&h.cyc==M&&h.note==note),
+  fresh=(S.tx.length-tx0.length)+(S.hd.length-hs.length)+(S.batch.length-bd.length)+(S.sheep.length-car.length);
  if(!confirm('🔓 إعادة فتح '+nm(N)+'؟\n• '+car.length+' خروف مرحّل هيرجعوا لدورتهم\n• هتتشال دفعة وحركة الترحيل ودورة '+M+' الحالية\n• '+fresh+' سجل اتسجل بعد الإقفال (مصروف/حركة/دفعة/خروف) هيندمجوا في '+nm(N)+'\n• هينزّل ملف نسخة احتياطية الأول'))return;
  dl('نسخة-قبل-فتح-دورة-'+N+'-'+today()+'.json',JSON.stringify(S,null,1),'application/json');
  try{
@@ -1046,6 +1053,7 @@ async function reopen(N){
    b.set(db.collection('sheep').doc(s.id),r)});
   await _qa(bd,(b,x)=>b.delete(db.collection('batch').doc(x.id)));
   await _qa(hs,(b,x)=>b.delete(db.collection('hd').doc(x.id)));
+  await _qa(tx0,(b,x)=>b.delete(db.collection('tx').doc(x.id)));
   await db.doc('cfg/main').set({...S.cfg,cycle:N,cycles:CL().filter(c=>c.n!=N)});
   CY=null;toast('اتفتحت '+nm(N)+' تاني ✅');render();
  }catch(e){toast('إعادة الفتح وقفت: '+(e.code||e.message)+' – راجع الملف الاحتياطي اللي نزل')}
