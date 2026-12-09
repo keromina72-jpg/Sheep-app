@@ -1300,6 +1300,15 @@ nav button.on{background:color-mix(in srgb,var(--pri) 10%,var(--card));color:var
 .sheet form h3,.sheet form .tt{font-weight:800}
 .sheet form .go{margin-top:6px}
 @media(max-width:700px){.sheet form{max-height:92vh}}
+/* ===== الشاشات المنبثقة: مش ملء الشاشة + من غير زوم ===== */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+input,select,textarea{font-size:16px}
+.sheet{align-items:flex-end;overscroll-behavior:contain}
+.sheet form{max-height:78vh;max-height:78dvh;border-radius:24px 24px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));gap:9px;overflow-y:auto;overscroll-behavior:contain;animation:khUp .22s ease-out}
+.sheet input,.sheet select,.sheet textarea{padding:12px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg)}
+.sheet form .go,.sheet form .ghost{padding:13px;border-radius:14px}
+@keyframes khUp{from{transform:translateY(28px);opacity:0}to{transform:none;opacity:1}}
+@media(min-width:900px){.sheet{align-items:center;justify-content:center}.sheet form{max-width:500px;max-height:85vh;border-radius:22px;animation:none}}
 </style>
 <script id="kh-ui">
 /* Kharfany UI layer: presentation only (labels + classes). No data/Firebase logic. */
