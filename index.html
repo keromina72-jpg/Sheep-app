@@ -1080,7 +1080,7 @@ function draw(R){
 
 function head(n,R){
  const btn=(a,t,x='')=>'<button class="chip '+x+'" data-cy="'+a+':'+n+'">'+t+'</button>';
- return'<div class="chips noprint"><button class="chip" data-cy="back">→ الدورات</button>'+btn('wa','📲 واتساب','on')+'<button class="chip" data-cy="pdf">📥 حفظ PDF</button>'+btn('xl','📄 Excel')+btn('ren','✏️ الاسم')+(R.closed&&n==CN()-1?'<button class="chip" data-cy="reopen:'+n+'" style="color:var(--red)">🔓 إعادة فتح الدورة</button>':'')+'</div>';
+ return'<div class="chips noprint"><button class="chip" data-cy="back">→ الدورات</button>'+btn('wa','📲 واتساب','on')+''+btn('pdf','📥 حفظ PDF')+''+btn('xl','📄 Excel')+btn('ren','✏️ الاسم')+(R.closed&&n==CN()-1?'<button class="chip" data-cy="reopen:'+n+'" style="color:var(--red)">🔓 إعادة فتح الدورة</button>':'')+'</div>';
 }
 function listView(){
  const cur=CN(),all=[...CL().map(c=>c.n),cur].sort((a,b)=>b-a);
@@ -1122,6 +1122,18 @@ async function reopen(N){
 document.head.insertAdjacentHTML('beforeend','<style>.rp .cov{background:linear-gradient(135deg,#2f6b2a,#7fa335);color:#fff;border-radius:26px;padding:24px 20px;margin:8px 0;text-align:center}.rp .cov .t{font-size:26px;font-weight:800;margin:4px 0}.rp .cov .o{font-size:13px;opacity:.9}.rp .big2{font-size:42px;font-weight:800;margin:14px 0 2px}.rp .cs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:16px}.rp .cs div{background:rgba(255,255,255,.18);border-radius:16px;padding:10px 4px;font-size:12px}.rp .cs b{display:block;font-size:22px}.rp .g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:10px}.rp .kc{background:var(--card);border-radius:16px;padding:11px;box-shadow:var(--sh)}.rp .kc .v{font-size:18px}.rp section{margin-top:6px}.rp .story{display:grid;gap:10px;margin-top:10px}.rp .st{display:flex;gap:12px;background:var(--card);border-radius:20px;padding:14px;box-shadow:var(--sh)}.rp .st p{margin:4px 0 0;line-height:1.8;font-size:14px}.rp .si{font-size:24px}.rp .tl{border-right:3px solid var(--pri);margin:12px 10px 0 0;padding-right:14px}.rp .ti{position:relative;margin-bottom:12px;font-size:13.5px;line-height:1.7;break-inside:avoid}.rp .ti::before{content:"";position:absolute;right:-22px;top:6px;width:11px;height:11px;border-radius:50%;background:var(--pri)}.rp .td{font-weight:800;color:var(--pri)}.rp .hb{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:12.5px}.rp .hb span{width:30%;flex:none}.rp .hb i{flex:1;height:12px;background:var(--card2);border-radius:6px;overflow:hidden}.rp .hb b{display:block;height:100%;border-radius:6px}.rp .hb em{font-style:normal;width:70px;text-align:left;flex:none;font-weight:700}.rp .tb{overflow-x:auto;margin:6px 0}.rp table{width:100%;border-collapse:collapse;font-size:12.5px}.rp th{cursor:pointer;white-space:nowrap}.rp td,.rp th{padding:7px 6px;text-align:right;border-bottom:1px solid var(--card2)}.rp tfoot td{border-top:2px solid var(--pri)}.rp .warn{background:var(--card2);border-radius:14px;padding:9px 12px;margin:6px 0;font-size:13px}.rp details{margin:6px 0;background:var(--card);border-radius:14px;padding:8px 12px}.rp summary{cursor:pointer}.rp h3{font-size:15px;margin:16px 0 4px}@media print{@page{size:A4;margin:12mm;@bottom-center{content:"صفحة " counter(page)}}html,body{background:#fff!important;padding:0!important}body{color:#000}#nav,nav,#fab,.fab,.noprint,#selbar,header,.top{display:none!important}.rp *{box-shadow:none!important}.rp .st,.rp .kc,.rp details{border:1px solid #ddd}.rp thead{display:table-header-group}.rp tr,.rp .st,.rp .kc{break-inside:avoid}.rp section>h2{break-after:avoid}.rp .tb{overflow:visible}.rp .cov,.rp .hb b,.rp .ti::before{-webkit-print-color-adjust:exact;print-color-adjust:exact}.rp .cov{break-after:avoid}}</style>');
 addEventListener('beforeprint',()=>document.querySelectorAll('.rp details').forEach(d=>d.open=true));
 document.addEventListener('input',e=>{if(e.target.id!='cysq')return;const v=D(e.target.value).toLowerCase();document.querySelectorAll('#cyst tbody tr').forEach(r=>r.style.display=r.textContent.toLowerCase().includes(v)?'':'none')});
+function pdfOut(n){
+ const el=document.getElementById('cyrep');if(!el){toast('افتح التقرير الأول');return}
+ const title='تقرير-'+nm(n),css=[...document.querySelectorAll('style')].map(s=>s.textContent).join('\n'),c=el.cloneNode(true);
+ c.querySelectorAll('details').forEach(d=>d.setAttribute('open',''));c.querySelectorAll('.noprint').forEach(x=>x.remove());
+ const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+'</title><style>'+css+'</style><style>nav,#nav,.fab,#fab{display:none!important}html,body{background:#fff!important;padding:12px!important;margin:0}</style></head><body>'+c.outerHTML+'<script>addEventListener("load",function(){setTimeout(function(){try{print()}catch(e){}},600)})<\/script></body></html>';
+ const standalone=navigator.standalone||(matchMedia&&matchMedia('(display-mode: standalone)').matches);
+ const file=()=>new File(['\ufeff'+html],title+'.html',{type:'text/html'});
+ const fallback=()=>{try{const f=file();if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title}).catch(()=>{});return}}catch(e){}dl(title+'.html',html,'text/html');toast('اتحمل ملف التقرير – افتحه من المتصفح واختار طباعة ← حفظ PDF')};
+ if(standalone){fallback();return}
+ const w=window.open(URL.createObjectURL(new Blob([html],{type:'text/html'})),'_blank');
+ if(!w){try{print()}catch(e){}fallback()}
+}
 document.addEventListener('click',e=>{
  const th=e.target.closest('th[data-cs]');
  if(th){const i=+th.dataset.cs,tb=th.closest('table').tBodies[0],dir=th.dataset.d=th.dataset.d=='1'?'-1':'1',val=r=>{const t=(r.cells[i].textContent||'').replace(/[,−+]/g,m=>m=='−'?'-':'').trim(),x=parseFloat(t);return isNaN(x)?t:x};
@@ -1129,7 +1141,7 @@ document.addEventListener('click',e=>{
  const t=e.target.closest('[data-cy]');if(!t)return;const[a,v]=t.dataset.cy.split(':'),n=+v;
  if(a=='open'){CY=n;render();scrollTo(0,0)}
  else if(a=='back'){CY=null;render()}
- else if(a=='pdf'){const o=document.title;document.title='تقرير-'+nm(n);print();setTimeout(()=>document.title=o,500)}
+ else if(a=='pdf')pdfOut(n)
  else if(a=='wa')shareSheet('📲 تقرير '+nm(n),waMsg(getR(n)),'تقرير-'+nm(n),xlRows(getR(n)));
  else if(a=='xl')dl('تقرير-'+nm(n)+'.csv',csv(xlRows(getR(n))),'text/csv');
  else if(a=='reopen')reopen(n);
