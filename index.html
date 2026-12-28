@@ -517,6 +517,12 @@ function saleForm(){if(!db)return;const inp=(n,l,v='',t='text')=>`<div class="lb
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-hq]');if(b)b.dataset.hq=='find'?findNum():saleForm()});
 // ---- sheep page
 let sdId=null;
+function arrival(s){const early=A=>A.filter(x=>x.date).sort((a,b)=>a.date.localeCompare(b.date))[0],n=String(s.num),o=S.old||{},born=early(S.mbirth.filter(b=>(b.nums||[]).map(String).includes(n)));
+ if(born)return{d:born.date,t:'اتولد في المزرعة'+(born.mother?' · أم '+born.mother:''),b:''};
+ const all=[...(o.batch||[]),...S.batch],hit=early(all.filter(b=>inB(b,n)))||early(all.filter(b=>s.batch&&b.note==s.batch));
+ return hit?{d:hit.date,t:'جه المزرعة',b:hit.note||''}:null}
+function arrivalCard(s){const a=arrival(s);if(!a)return '<div class="mut">تاريخ دخوله المزرعة مش متسجل في أي دفعة</div>';const end=s.status=='مباع'&&s.sold_date?s.sold_date:today(),days=Math.round((new Date(end)-new Date(a.d))/864e5);
+ return `<div class="card" style="margin:0">${row('📅',a.t,esc(a.b?'دفعة: '+a.b:'')+(days>=0?(a.b?' · ':'')+'قعد '+days+' يوم':''),new Date(a.d+'T00:00:00').toLocaleDateString('ar-EG',{day:'numeric',month:'short',year:'numeric'}))}</div>`}
 function openSheep(id){const s=S.sheep.find(x=>x.id==id),old=$q('#sd'),sc=old?old.querySelector('form').scrollTop:0;if(old)old.remove();if(!s)return;sdId=id;
  const ks=Object.keys(s.w||{}).sort(),r=rate(s),lw=lastW(s),T=tgt(),ph=s.photos||[],nt=s.notes||[],n=String(s.num),re=new RegExp('(^|[^\\d])'+n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'([^\\d]|$)'),
  vs=S.vet.filter(v=>vApplies(v,s,re)).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8);
@@ -524,6 +530,7 @@ function openSheep(id){const s=S.sheep.find(x=>x.id==id),old=$q('#sd'),sc=old?ol
   ch=`<div class="card" style="margin:0"><div class="n">منحنى الوزن</div><svg class="chart" viewBox="0 0 320 130">${T?`<line x1="25" x2="295" y1="${Y(T)}" y2="${Y(T)}" stroke="var(--grn)" stroke-dasharray="4"/><text x="296" y="${Y(T)-3}" font-size="9" text-anchor="end" fill="var(--grn)">هدف ${e1(T)}</text>`:''}<polyline points="${v.map((x,i)=>X(i)+','+Y(x)).join(' ')}" fill="none" stroke="var(--pri)" stroke-width="3" stroke-linejoin="round"/>${v.map((x,i)=>`<circle cx="${X(i)}" cy="${Y(x)}" r="4" fill="var(--pri)"/><text x="${X(i)}" y="${Y(x)-9}" font-size="10" text-anchor="middle" fill="var(--tx)">${e1(x)}</text><text x="${X(i)}" y="124" font-size="9" text-anchor="middle" fill="var(--mut)">${ks[i].slice(8)}/${ks[i].slice(5,7)}</text>`).join('')}</svg></div>`}
  const sg=stdG(s),rr=r>0.01?r:(r==null&&sg?sg:0),left=T&&lw&&rr>0.01?Math.max(0,Math.ceil((T-lw.v)/rr)-ago(ks[ks.length-1])):null,bx=(k,v,c='')=>`<div class="card"><div class="k">${k}</div><div class="v ${c}">${v}</div></div>`;
  const el=sheetEl(`<form id="sdf"><div style="display:flex;justify-content:space-between;align-items:center"><div class="n" style="font-size:22px">🐑 خروف ${esc(s.num)}</div><span class="mut">عنبر ${esc(s.barn||'-')} · ${esc(s.status)}${s.nosale?' · 🚫 محظور بيع':''}</span></div>
+ ${arrivalCard(s)}
  <div class="g2" style="margin:0">${bx('آخر وزن',lw?e1(lw.v)+' كجم':'—')}${bx('الزيادة اليومية',(r!=null?f(r*1000)+' جم':sg?'متوقع '+f(sg*1000)+' جم':'—')+(r!=null&&sg?` <span class="mut" style="font-size:12px">(المتوقع ${f(sg*1000)})</span>`:''),r!=null&&r<0?'r':'gr')}${bx('يوصل للهدف بعد',s.nosale?'🚫 محظور بيع':T&&lw?(+lw.v>=T?'جاهز ✅':left!=null?left+' يوم':'مش بيزيد'):'—')}${bx('الصحة',esc(s.health||'—'),s.health=='تعبانين'?'r':'')}</div>${s.status=='مباع'?soldCard(s):''}${ch}
  <div class="card" style="margin:0"><div class="n">الأوزان</div>${[...ks].reverse().map((k,i,a)=>{const p=a[i+1],dl=p?s.w[k]-s.w[p]:null;return row('⚖️',dt(k),dl!=null?(dl>=0?'+':'')+e1(dl)+' كجم عن اللي قبله':'',e1(s.w[k])+' كجم',dl!=null&&dl<0?'r':'')}).join('')||'<div class="empty">مفيش أوزان</div>'}</div>
  <div class="card" style="margin:0"><div class="n">العلاجات والتحصينات</div>${vs.map(v=>row('💉',v.note,dt(v.date)+' · '+(v.scope||''),'')).join('')||'<div class="empty">مفيش</div>'}<button type="button" class="ghost" style="width:100%;margin-top:8px" data-q="treat:${id}">＋ علاج للخروف ده</button></div>
