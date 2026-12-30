@@ -394,9 +394,9 @@ match /meta/admin{allow read:if si();allow create:if si()&&request.resource.data
   match /users/{u}/{p=**}{allow read:if (adm()&&request.auth.uid==u)||farm(u);
      allow write:if (adm()&&request.auth.uid==u)||(farm(u)&&ok());}
   function mkt(){return adm()||ok();}
-   function good(x){return x.keys().hasOnly(['owner','type','cat','breed','sex','purpose','avgw','age','count','price','neg','gov','city','village','desc','status','created','updated','expires'])&&x.type in ['retail','lot']&&x.status in ['active','paused','sold']&&x.price is number&&x.price>0&&x.count is int&&x.count>0&&x.avgw>0&&x.expires<=request.time+duration.value(31,'d');}
+   function good(x){return x.keys().hasOnly(['owner','type','cat','breed','sex','purpose','avgw','age','count','price','neg','gov','city','village','desc','status','created','updated','expires','imgs'])&&(!('imgs' in x)||(x.imgs is list&&x.imgs.size()<=8))&&x.type in ['retail','lot']&&x.status in ['active','paused','sold']&&x.price is number&&x.price>0&&x.count is int&&x.count>0&&x.avgw>0&&x.expires<=request.time+duration.value(31,'d');}
    match /listings/{l}{allow read:if resource.data.status=='active'||(si()&&resource.data.owner==request.auth.uid)||adm();
-     allow create:if mkt()&&request.resource.data.owner==request.auth.uid&&good(request.resource.data);
+     allow create:if mkt()&&request.resource.data.owner==request.auth.uid&&good(request.resource.data)&&'imgs' in request.resource.data&&request.resource.data.imgs.size()>0;
      allow update:if adm()||(mkt()&&resource.data.owner==request.auth.uid&&request.resource.data.owner==resource.data.owner&&good(request.resource.data));
      allow delete:if adm()||(mkt()&&resource.data.owner==request.auth.uid);}
    match /listingContacts/{l}{
