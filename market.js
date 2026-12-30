@@ -1,4 +1,4 @@
-// سوق خرفاني - النسخة التجريبية
+// سوق أغنامي - النسخة التجريبية
 window.khrMarket=(fs,uid,o={})=>{
 window.khrMarketEl?.remove();
 const login=()=>{el.remove();toast('سجّل دخول أو اعمل حساب جديد')};
@@ -63,7 +63,7 @@ function view(a){
  if(!uid){const c=m.querySelector('#ct');c.innerHTML='<button type="button" class="go">سجّل دخول علشان تشوف رقم البائع</button>';c.firstChild.onclick=()=>{m.remove();login()}}
  else if(!own)con.doc(a.id).get().then(x=>{if(!x.exists)return;const c=x.data(),p=String(c.phone).replace(/\D/g,'');m.querySelector('#ct').innerHTML=`<div class="n">${esc(c.seller)}</div><a class="go" style="display:block;text-decoration:none;text-align:center" href="tel:${p}">📞 اتصال</a><a class="ghost" style="display:block;text-decoration:none;text-align:center" href="https://wa.me/2${p}" target="_blank" rel="noopener">💬 واتساب</a>`}).catch(()=>m.querySelector('#ct').textContent='بيانات التواصل للمشتركين فقط');
  m.addEventListener('click',async e=>{const k=e.target.dataset.o;if(!k)return;const link=location.origin+location.pathname+'?ad='+a.id;
-  if(k=='share'){try{if(navigator.share)await navigator.share({title:'سوق خرفاني',url:link});else{await navigator.clipboard.writeText(link);toast('اتنسخ الرابط ✅')}}catch(_){}return}
+  if(k=='share'){try{if(navigator.share)await navigator.share({title:'سوق أغنامي',url:link});else{await navigator.clipboard.writeText(link);toast('اتنسخ الرابط ✅')}}catch(_){}return}
   if(k=='report'){window.open('https://wa.me/201055156553?text='+encodeURIComponent('بلاغ عن إعلان: '+link),'_blank');return}
   if(k=='edit'){m.remove();return form(a)}
   try{if(k=='del'){if(!confirm('حذف الإعلان؟ الحيوانات مش هتتأثر.'))return;const w=fs.batch();w.delete(col.doc(a.id));w.delete(con.doc(a.id));await w.commit()}
@@ -71,7 +71,7 @@ function view(a){
    m.remove();load()}catch(er){fail(er)}})}
 const sel=(n,a,l)=>`<select data-f="${n}">${opt(a,'',l)}</select>`,num=(n,p)=>`<input type="number" min="0" data-f="${n}" placeholder="${p}">`;
 function open(){F={};mine=false;const btn=(c,x)=>`<button type="button" data-c="${c}">${x}</button>`;
-el.innerHTML=`<div class="mk"><div class="mk-h"><div class="mk-b">${!uid?btn('login','دخول / حساب جديد'):o.only?btn('out','خروج'):btn('close','→ المزرعة')}${btn('add','＋ أضف إعلانك')}${uid?btn('mine','إعلاناتي'):''}</div><h2>🐑 سوق خرفاني</h2><input data-f="q" placeholder="🔍 ابحث بالسلالة أو المكان"></div>${o.note?`<div class="card am">${o.note}</div>`:''}<div class="mk-c">${['',...CAT].map(c=>`<button type="button" class="chip ${c?'':'on'}" data-cat="${c}">${c||'الكل'}</button>`).join('')}</div><details><summary>⚙️ الفلاتر والترتيب</summary><div class="mk-f">${sel('type',Object.entries(TY),'نوع العرض')}${sel('sex',SX,'الجنس')}${sel('pu',PU,'الغرض')}${sel('gov',GOV,'المحافظة')}${num('w1','متوسط الوزن من (كجم)')}${num('w2','متوسط الوزن إلى (كجم)')}${num('age','أقصى عمر (شهور)')}${num('pr','أقصى سعر')}${num('cn','أقل عدد رؤوس')}${sel('so',[['p1','الأقل سعراً'],['p0','الأعلى سعراً'],['w1','الأقل وزناً'],['w0','الأعلى وزناً']],'الأحدث')}</div></details><div id="ml" class="mk-g" style="margin-top:10px"></div></div>`;document.body.append(el);load()}
+el.innerHTML=`<div class="mk"><div class="mk-h"><div class="mk-b">${!uid?btn('login','دخول / حساب جديد'):o.only?btn('out','خروج'):btn('close','→ المزرعة')}${btn('add','＋ أضف إعلانك')}${uid?btn('mine','إعلاناتي'):''}</div><h2>🐑 سوق أغنامي</h2><input data-f="q" placeholder="🔍 ابحث بالسلالة أو المكان"></div>${o.note?`<div class="card am">${o.note}</div>`:''}<div class="mk-c">${['',...CAT].map(c=>`<button type="button" class="chip ${c?'':'on'}" data-cat="${c}">${c||'الكل'}</button>`).join('')}</div><details><summary>⚙️ الفلاتر والترتيب</summary><div class="mk-f">${sel('type',Object.entries(TY),'نوع العرض')}${sel('sex',SX,'الجنس')}${sel('pu',PU,'الغرض')}${sel('gov',GOV,'المحافظة')}${num('w1','متوسط الوزن من (كجم)')}${num('w2','متوسط الوزن إلى (كجم)')}${num('age','أقصى عمر (شهور)')}${num('pr','أقصى سعر')}${num('cn','أقل عدد رؤوس')}${sel('so',[['p1','الأقل سعراً'],['p0','الأعلى سعراً'],['w1','الأقل وزناً'],['w0','الأعلى وزناً']],'الأحدث')}</div></details><div id="ml" class="mk-g" style="margin-top:10px"></div></div>`;document.body.append(el);load()}
 el.addEventListener('input',e=>{const k=e.target.dataset.f;if(k){F[k]=e.target.value;draw()}});
 el.addEventListener('click',e=>{const g=e.target.closest('[data-cat]'),c=e.target.closest('[data-c]'),v=e.target.closest('[data-v]');
  if(g){F.cat=g.dataset.cat;el.querySelectorAll('[data-cat]').forEach(x=>x.classList.toggle('on',x==g));return draw()}
