@@ -100,6 +100,7 @@ html{touch-action:manipulation}input,select,textarea{font-size:16px!important}th
 <button class="fab" id="fab">＋ مصروف</button>
 <style>body.ro #fab{display:none!important}</style>
 <nav id="nav"></nav>
+<script src="market.js"></script>
 <script>
 const SEED2={sheep:[],vet:[]};
 const SEEDM={};
@@ -392,7 +393,18 @@ match /meta/admin{allow read:if si();allow create:if si()&&request.resource.data
     allow create:if si()&&request.auth.uid==u&&request.resource.data.keys().hasOnly(['email','name','phone','active','expires','created'])&&request.resource.data.active==true&&request.resource.data.created==request.time&&request.resource.data.expires<=request.time+duration.value(31,'d')&&request.resource.data.email==request.auth.token.email;}
   match /users/{u}/{p=**}{allow read:if (adm()&&request.auth.uid==u)||farm(u);
      allow write:if (adm()&&request.auth.uid==u)||(farm(u)&&ok());}
-  match /{c}/{i}{allow read:if adm();}
+  function mkt(){return adm()||ok();}
+   function good(x){return x.keys().hasOnly(['owner','type','cat','breed','sex','purpose','avgw','age','count','price','neg','gov','city','village','desc','status','created','updated','expires'])&&x.type in ['retail','lot']&&x.status in ['active','paused','sold']&&x.price is number&&x.price>0&&x.count is int&&x.count>0&&x.avgw>0&&x.expires<=request.time+duration.value(31,'d');}
+   match /listings/{l}{allow read:if resource.data.status=='active'||(si()&&resource.data.owner==request.auth.uid)||adm();
+     allow create:if mkt()&&request.resource.data.owner==request.auth.uid&&good(request.resource.data);
+     allow update:if adm()||(mkt()&&resource.data.owner==request.auth.uid&&request.resource.data.owner==resource.data.owner&&good(request.resource.data));
+     allow delete:if adm()||(mkt()&&resource.data.owner==request.auth.uid);}
+   match /listingContacts/{l}{
+     function ad(){return get(/databases/$(d)/documents/listings/$(l)).data;}
+     allow get:if mkt()&&(adm()||ad().owner==request.auth.uid||(ad().status=='active'&&ad().expires>request.time));
+     allow create,update:if mkt()&&request.resource.data.owner==request.auth.uid&&getAfter(/databases/$(d)/documents/listings/$(l)).data.owner==request.auth.uid;
+     allow delete:if adm()||(mkt()&&resource.data.owner==request.auth.uid);}
+   match /{c}/{i}{allow read:if adm();}
  }
 }`;
 function initApp(){
@@ -432,7 +444,7 @@ async function panel(){let L=[];
  load().catch(er=>{el.querySelector('#al').textContent='خطأ: '+(er.code||er.message)})}
 auth.onAuthStateChanged(async u=>{if(DEMO||window.signingUp)return;$('#login').style.display=u?'none':'flex';$('#logout').hidden=!u;if(!u)return;
  try{const[ad,ac]=await Promise.all([gd('meta/admin'),gd('accounts/'+u.uid)]);
-  if(ad.exists&&ad.data().uid==u.uid){AU=u.uid;$('#topbar').insertAdjacentHTML('beforeend','<button class="chip" id="admBtn">👑 العملاء</button>');$('#admBtn').onclick=panel;start(ns(u.uid));chkMig(u.uid);help(u,u.uid,false);return}
+  if(ad.exists&&ad.data().uid==u.uid){AU=u.uid;$('#topbar').insertAdjacentHTML('beforeend','<button class="chip" id="admBtn">👑 العملاء</button>');$('#admBtn').onclick=panel;window.khrMarket&&khrMarket(fs,u.uid);start(ns(u.uid));chkMig(u.uid);help(u,u.uid,false);return}
   if(!ad.exists){const g=gate('<div style="font-size:40px">👑</div><div class="n" style="font-size:19px">أول تشغيل</div><div>مفيش مالك للتطبيق لسه. لو انت صاحب خرفاني دوس تفعيل (مرة واحدة بس).</div><button type="button" class="go" data-c>تفعيل حساب المالك</button>');g.querySelector('[data-c]').onclick=async()=>{try{await fs.doc('meta/admin').set({uid:u.uid,email:u.email});location.reload()}catch(er){toast('مش مسموح: '+(er.code||''))}};return}
   const a=ac.exists?ac.data():null;
   if(!a)return gate('<div class="n" style="font-size:19px">الحساب ده مش مفعّل</div><div>للاشتراك كلّم: <b dir="ltr">'+PH+'</b></div><a class="go" href="https://wa.me/2'+PH+'" target="_blank" rel="noopener" style="text-decoration:none;display:block">💬 واتساب</a>');
@@ -444,7 +456,7 @@ auth.onAuthStateChanged(async u=>{if(DEMO||window.signingUp)return;$('#login').s
   start(ns(a.dataUid||u.uid));help(u,a.dataUid||u.uid,true)
  }catch(er){gate('<div class="r">مش قادر أقرا بيانات الحساب ('+esc(er.code||er.message)+')</div><div class="mut">لو ده أول تشغيل بعد التحديث: لازم قواعد Firestore الجديدة تتنشر الأول</div><button type="button" class="go" onclick="location.reload()">إعادة المحاولة</button>')}});
 $('#instBtn').onclick=inst;$('#forgot').onclick=async()=>{const em=$('#lf').email.value.trim();if(!em)return $('#lerr').textContent='اكتب الإيميل الأول';try{await auth.sendPasswordResetEmail(em);$('#lerr').textContent='اتبعتلك لينك تغيير الباسورد على الإيميل'}catch(er){$('#lerr').textContent='خطأ: '+(er.code||'')}};
-$('#suBtn').onclick=()=>{const el=document.createElement('div');el.className='sheet';el.style.zIndex=60;el.innerHTML='<form><div class="n">🆕 إنشاء حساب</div><input name="nm" placeholder="اسمك" required><input name="ph" type="tel" placeholder="رقم الموبايل" required><input name="em" type="email" placeholder="الإيميل" required><input name="pw" type="password" placeholder="باسورد (6 حروف على الأقل)" minlength="6" required><div class="r" id="se"></div><button class="go">إنشاء الحساب</button><button type="button" class="ghost" data-x>إلغاء</button></form>';
+$('#suBtn').onclick=()=>{const el=document.createElement('div');el.className='sheet';el.style.zIndex=60;el.innerHTML='<form><div class="n">🆕 إنشاء حساب</div><input name="nm" placeholder="اسمك" required><input name="ph" type="tel" placeholder="رقم الموبايل" required><input name="em" type="email" placeholder="الإيميل" required><div class="card am">⚠️ اكتب إيميل حقيقي شغال وتقدر تفتحه، لأن تغيير كلمة المرور بيتبعت عليه.</div><input name="pw" type="password" placeholder="باسورد (6 حروف على الأقل)" minlength="6" required><div class="r" id="se"></div><button class="go">إنشاء الحساب</button><button type="button" class="ghost" data-x>إلغاء</button></form>';
  el.onclick=e=>{if(e.target.dataset.x!=null)el.remove()};el.querySelector('form').onsubmit=async e=>{e.preventDefault();const f=e.target,b=f.querySelector('.go');b.disabled=true;window.signingUp=true;
   try{const u=(await auth.createUserWithEmailAndPassword(f.em.value.trim(),f.pw.value)).user;await fs.doc('accounts/'+u.uid).set({email:u.email,name:f.nm.value.trim(),phone:f.ph.value.trim(),active:true,expires:TS.fromMillis(Date.now()+30*864e5),created:firebase.firestore.FieldValue.serverTimestamp()});location.reload()}
   catch(er){window.signingUp=false;b.disabled=false;el.querySelector('#se').textContent=er.code=='auth/email-already-in-use'?'الإيميل ده عنده حساب. ادخل بيه أو كلمني.':'معرفتش أعمل الحساب ('+(er.code||er.message)+')'}};document.body.append(el)};
