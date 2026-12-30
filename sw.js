@@ -1,8 +1,10 @@
 // Service worker: يحفظ الموقع على الموبايل علشان يفتح من غير نت
-const CACHE = 'farm-v1';
+const CACHE = 'farm-v1'; // نفس الاسم عمدًا: تغييره يمسح مكتبة فايربيس المحفوظة
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 // مصادر خارجية مسموح تتحفظ (مكتبة فايربيس والخطوط)
 const EXT = ['www.gstatic.com', 'cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
+// طلبات قاعدة البيانات ودوال الخادم: لا تمر على الـ service worker ولا تتحفظ
+const isPrivate = url => url.pathname.startsWith('/google.firestore.') || url.pathname.startsWith('/api/');
 
 self.addEventListener('install', e => {
   e.waitUntil(
@@ -15,6 +17,9 @@ self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
       .then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      // مسح ردود قاعدة البيانات اللي النسخة القديمة حفظتها
+      .then(() => caches.open(CACHE))
+      .then(c => c.keys().then(rs => Promise.all(rs.filter(r => isPrivate(new URL(r.url))).map(r => c.delete(r)))))
       .then(() => self.clients.claim())
   );
 });
@@ -48,7 +53,7 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin === location.origin) {
-    // لا نتدخل في طلبات قاعدة البيانات لأنها بتتخزن لوحدها
+    if (isPrivate(url)) return;
     if (req.mode === 'navigate') e.respondWith(networkFirst(req, './index.html'));
     else e.respondWith(networkFirst(req));
   } else if (EXT.includes(url.hostname) && (url.hostname !== 'www.gstatic.com' || url.pathname.startsWith('/firebasejs/'))) {

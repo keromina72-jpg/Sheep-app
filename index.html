@@ -98,6 +98,7 @@ html{touch-action:manipulation}input,select,textarea{font-size:16px!important}th
 <div id="topbar"><button class="chip" id="logout" hidden>خروج</button><button class="chip" id="exportBtn" hidden>⬇️ تصدير</button></div>
 <div id="demo" class="card am" hidden style="text-align:center;font-weight:700;margin:0 0 12px">🧪 وضع تجريبي – بيانات وهمية. أي تعديل بيختفي لما تقفل الصفحة</div><div id="sub" class="card am" hidden style="text-align:center;font-weight:700;margin:0 0 12px"></div><div id="net"></div><div id="app"></div><div id="msg"></div>
 <button class="fab" id="fab">＋ مصروف</button>
+<style>body.ro #fab{display:none!important}</style>
 <nav id="nav"></nav>
 <script>
 const SEED2={sheep:[],vet:[]};
@@ -384,10 +385,13 @@ service cloud.firestore {
   function adm(){return si()&&exists(/databases/$(d)/documents/meta/admin)&&get(/databases/$(d)/documents/meta/admin).data.uid==request.auth.uid;}
   function acc(){return get(/databases/$(d)/documents/accounts/$(request.auth.uid)).data;}
   function ok(){return si()&&exists(/databases/$(d)/documents/accounts/$(request.auth.uid))&&acc().active==true&&acc().expires>request.time;}
-  match /meta/admin{allow read:if si();allow create:if si()&&request.resource.data.uid==request.auth.uid;}
+  function has(){return si()&&exists(/databases/$(d)/documents/accounts/$(request.auth.uid));}
+   function farm(u){return has()&&acc().active==true&&acc().get('plan','full')=='full'&&acc().get('dataUid',request.auth.uid)==u;}
+match /meta/admin{allow read:if si();allow create:if si()&&request.resource.data.uid==request.auth.uid;}
   match /accounts/{u}{allow read:if si()&&(request.auth.uid==u||adm());allow write:if adm();
     allow create:if si()&&request.auth.uid==u&&request.resource.data.keys().hasOnly(['email','name','phone','active','expires','created'])&&request.resource.data.active==true&&request.resource.data.created==request.time&&request.resource.data.expires<=request.time+duration.value(31,'d')&&request.resource.data.email==request.auth.token.email;}
-  match /users/{u}/{p=**}{allow read,write:if (adm()&&request.auth.uid==u)||(ok()&&acc().get('dataUid',request.auth.uid)==u);}
+  match /users/{u}/{p=**}{allow read:if (adm()&&request.auth.uid==u)||farm(u);
+     allow write:if (adm()&&request.auth.uid==u)||(farm(u)&&ok());}
   match /{c}/{i}{allow read:if adm();}
  }
 }`;
@@ -395,6 +399,9 @@ function initApp(){
 firebase.initializeApp(FIREBASE_CONFIG);
 const auth=firebase.auth(),fs=firebase.firestore();fs.settings(/[?&]direct/.test(location.search)?{experimentalForceLongPolling:true,experimentalAutoDetectLongPolling:false,merge:true}:{host:location.host,ssl:true,experimentalForceLongPolling:true,experimentalAutoDetectLongPolling:false,merge:true});fs.enablePersistence({synchronizeTabs:true}).catch(()=>{});
 const ns=u=>({collection:c=>fs.collection('users').doc(u).collection(c),doc:p=>fs.doc('users/'+u+'/'+p),batch:()=>fs.batch()}),TS=firebase.firestore.Timestamp,fd=t=>t.toDate().toLocaleDateString('ar-EG',{day:'numeric',month:'short',year:'numeric'}),PH='01055156553';let AU='';
+const no=()=>{setTimeout(()=>toast('اشتراكك خلص: البيانات للقراءة فقط'),50);return Promise.reject(Object.assign(new Error('read-only'),{code:'read-only'}))};
+const roDoc=r=>({get:o=>r.get(o),onSnapshot:(...a)=>r.onSnapshot(...a),set:no,update:no,delete:no});
+const ro=d=>({collection:c=>{const r=d.collection(c);return{get:o=>r.get(o),onSnapshot:(...a)=>r.onSnapshot(...a),add:no,doc:i=>roDoc(r.doc(i))}},doc:p=>roDoc(d.doc(p)),batch:()=>({set(){},update(){},delete(){},commit:no})});
 const mk=(h,z)=>{const el=document.createElement('div');el.className='sheet';if(z)el.style.zIndex=z;el.innerHTML=h;el.addEventListener('click',e=>{if(e.target==el||e.target.dataset.x!=null)el.remove()});document.body.append(el);return el};
 const gate=h=>{const el=mk('<form style="border-radius:30px;max-width:380px;margin:16px;text-align:center">'+h+'<button type="button" class="ghost" data-o>خروج</button></form>',70);el.style.alignItems='center';el.style.justifyContent='center';el.style.background='var(--bg)';el.querySelector('[data-o]').onclick=()=>auth.signOut().then(()=>location.reload());return el};
 const has=async r=>!(await r.limit(1).get()).empty;
@@ -411,9 +418,9 @@ const gd=async p=>{try{return await Promise.race([fs.doc(p).get(),new Promise((_
 async function panel(){let L=[];
  const el=mk('<form><div class="n" style="font-size:18px">👑 العملاء والاشتراكات</div><div id="al" class="mut">جاري التحميل…</div><div class="n">➕ عميل جديد</div><input name="nm" placeholder="الاسم"><input name="em" type="email" placeholder="الإيميل" required><input name="pw" placeholder="الباسورد (6 حروف على الأقل)" required minlength="6"><input name="dy" type="number" value="30" placeholder="مدة الاشتراك بالأيام"><div id="pe" class="r"></div><button class="go">إنشاء الحساب</button><button type="button" class="ghost" data-q="rules">📜 نسخ قواعد Firestore</button><button type="button" class="ghost" data-mg>📥 ترحيل بيانات المزرعة القديمة</button><button type="button" class="ghost" data-x>إغلاق</button></form>',65);
  const load=async()=>{const q=await fs.collection('accounts').get(),now=Date.now();L=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.expires.toMillis()-b.expires.toMillis());
-  el.querySelector('#al').innerHTML=L.map(a=>{const ex=a.expires.toMillis(),live=a.active&&ex>now;return `<div class="row" style="flex-wrap:wrap"><div class="grow"><div class="n ell">${esc(a.name||a.email)}</div><div class="mut" dir="ltr" style="text-align:right">${esc(a.email)}</div>${a.phone?`<div class="mut" dir="ltr" style="text-align:right">${esc(a.phone)}</div>`:''}<div class="mut">${live?'ينتهي '+fd(a.expires)+' · باقي '+Math.ceil((ex-now)/864e5)+' يوم':a.active?'انتهى '+fd(a.expires):'موقوف'}</div></div><div class="n ${live?'gr':'r'}">${live?'شغال':'واقف'}</div><div class="chips" style="width:100%;margin:0 0 6px"><button type="button" class="chip on" data-a="m:${a.id}">+30 يوم</button><button type="button" class="chip on" data-a="y:${a.id}">+سنة</button><button type="button" class="chip" data-a="t:${a.id}">${a.active?'إيقاف':'تشغيل'}</button><button type="button" class="chip" data-a="p:${a.id}">إيميل باسورد</button></div></div>`}).join('')||'<div class="empty">لسه مفيش عملاء</div>'};
+  el.querySelector('#al').innerHTML=L.map(a=>{const ex=a.expires.toMillis(),live=a.active&&ex>now;return `<div class="row" style="flex-wrap:wrap"><div class="grow"><div class="n ell">${esc(a.name||a.email)}</div><div class="mut" dir="ltr" style="text-align:right">${esc(a.email)}</div>${a.phone?`<div class="mut" dir="ltr" style="text-align:right">${esc(a.phone)}</div>`:''}<div class="mut">${live?'ينتهي '+fd(a.expires)+' · باقي '+Math.ceil((ex-now)/864e5)+' يوم':a.active?'انتهى '+fd(a.expires):'موقوف'}</div></div><div class="n ${live?'gr':'r'}">${live?'شغال':'واقف'}</div><div class="chips" style="width:100%;margin:0 0 6px"><button type="button" class="chip on" data-a="m:${a.id}">+30 يوم</button><button type="button" class="chip" data-a="p:${a.id}">${a.plan=='market'?'باقة السوق (٢٥)':'الكامل (٥٠)'}</button><button type="button" class="chip on" data-a="y:${a.id}">+سنة</button><button type="button" class="chip" data-a="t:${a.id}">${a.active?'إيقاف':'تشغيل'}</button><button type="button" class="chip" data-a="p:${a.id}">إيميل باسورد</button></div></div>`}).join('')||'<div class="empty">لسه مفيش عملاء</div>'};
  el.addEventListener('click',async e=>{if(e.target.closest('[data-mg]'))return mig(AU);const b=e.target.closest('[data-a]');if(!b)return;const[k,id]=b.dataset.a.split(':'),a=L.find(x=>x.id==id);if(!a)return;
-  try{if(k=='m'||k=='y')await fs.doc('accounts/'+id).update({active:true,expires:TS.fromMillis(Math.max(Date.now(),a.expires.toMillis())+(k=='m'?30:365)*864e5)});else if(k=='t')await fs.doc('accounts/'+id).update({active:!a.active});else{await auth.sendPasswordResetEmail(a.email);toast('اتبعت لينك تغيير الباسورد للعميل')}load()}catch(er){toast('خطأ: '+(er.code||er.message))}});
+  try{if(k=='m'||k=='y')await fs.doc('accounts/'+id).update({active:true,expires:TS.fromMillis(Math.max(Date.now(),a.expires.toMillis())+(k=='m'?30:365)*864e5)});else if(k=='p'){if(!confirm('تغيير باقة '+(a.name||a.email)+'؟'))return;await fs.doc('accounts/'+id).update({plan:a.plan=='market'?'full':'market'})}else if(k=='t')await fs.doc('accounts/'+id).update({active:!a.active});else{await auth.sendPasswordResetEmail(a.email);toast('اتبعت لينك تغيير الباسورد للعميل')}load()}catch(er){toast('خطأ: '+(er.code||er.message))}});
  el.querySelector('form').onsubmit=async e=>{e.preventDefault();const f=e.target,em=f.em.value.trim(),pw=f.pw.value,pe=el.querySelector('#pe');pe.textContent='';
   try{const sec=firebase.apps.find(x=>x.name=='sec')||firebase.initializeApp(FIREBASE_CONFIG,'sec'),sa=sec.auth();let u;try{u=(await sa.createUserWithEmailAndPassword(em,pw)).user}catch(er){if(er.code=='auth/email-already-in-use')u=(await sa.signInWithEmailAndPassword(em,pw)).user;else throw er}
    await fs.doc('accounts/'+u.uid).set({email:em.toLowerCase(),name:f.nm.value.trim(),active:true,expires:TS.fromMillis(Date.now()+(+f.dy.value||30)*864e5),created:TS.now()});await sa.signOut();f.reset();f.dy.value=30;toast('اتعمل الحساب ✅ ابعت للعميل الإيميل والباسورد');load()}catch(er){pe.textContent='خطأ: '+(er.code||er.message)}};
@@ -425,7 +432,9 @@ auth.onAuthStateChanged(async u=>{if(DEMO||window.signingUp)return;$('#login').s
   const a=ac.exists?ac.data():null;
   if(!a)return gate('<div class="n" style="font-size:19px">الحساب ده مش مفعّل</div><div>للاشتراك كلّم: <b dir="ltr">'+PH+'</b></div><a class="go" href="https://wa.me/2'+PH+'" target="_blank" rel="noopener" style="text-decoration:none;display:block">💬 واتساب</a>');
   const ex=a.expires.toMillis();
-  if(!a.active||ex<Date.now())return gate('<div style="font-size:40px">⏳</div><div class="n" style="font-size:19px">'+(a.active?'اشتراكك خلص':'الاشتراك موقوف')+'</div><div>للتجديد كلّم: <b dir="ltr">'+PH+'</b></div><a class="go" href="https://wa.me/2'+PH+'" target="_blank" rel="noopener" style="text-decoration:none;display:block">💬 واتساب</a>');
+  if(!a.active)return gate('<div style="font-size:40px">⏳</div><div class="n" style="font-size:19px">'+'الاشتراك موقوف'+'</div><div>للتجديد كلّم: <b dir="ltr">'+PH+'</b></div><a class="go" href="https://wa.me/2'+PH+'" target="_blank" rel="noopener" style="text-decoration:none;display:block">💬 واتساب</a>');
+   if(a.plan=='market')return gate('<div class="n" style="font-size:19px">باقتك: سوق خرفاني</div><div>برنامج المزرعة متاح في باقة خرفاني الكامل. للترقية كلّم: <b dir="ltr">'+PH+'</b></div>');
+   if(ex<=Date.now()){document.body.classList.add('ro');$('#sub').hidden=false;$('#sub').textContent='🔒 اشتراكك خلص: تقدر تشوف بياناتك وتقاريرك بس. للتجديد كلّم '+PH;start(ro(ns(a.dataUid||u.uid)));return}
   const dl=Math.ceil((ex-Date.now())/864e5);if(dl<=7){$('#sub').hidden=false;$('#sub').textContent='⏳ اشتراكك بينتهي بعد '+dl+' يوم – كلّم '+PH+' للتجديد'}
   start(ns(a.dataUid||u.uid));help(u,a.dataUid||u.uid,true)
  }catch(er){gate('<div class="r">مش قادر أقرا بيانات الحساب ('+esc(er.code||er.message)+')</div><div class="mut">لو ده أول تشغيل بعد التحديث: لازم قواعد Firestore الجديدة تتنشر الأول</div><button type="button" class="go" onclick="location.reload()">إعادة المحاولة</button>')}});
